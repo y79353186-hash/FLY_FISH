@@ -30,6 +30,9 @@ test('错误身份、日期、位置、亲缘、库存与记忆均拒绝', () =>
     w => { w.stores[0].stock.food = .25 },
     w => { w.people[0].memories.push({ day: 1, actors: ['p0'] }) },
     w => { w.people[0].memories.push({ day: 0, actors: ['ghost'] }) },
+    w => { w.people[0].deathDay = 0 },
+    w => { w.people[0].relations.ghost = 7 },
+    w => { w.people[0].memories.push({day: 0, actors: ['p3']}) },
     w => { w.people[0].alive = false }
   ]) {
     const w = createWorld()
@@ -77,4 +80,42 @@ test('全空与满仓都能完成日结，缺少搭档时不会捏造协作', ()
     assert.ok(log.every(r => r.actors.length <= 1))
     assert.ok(check(world))
   }
+})
+
+test('街区唯一来源、公开范围、递送时差、跨店分支和传闻边界', () => {
+  const w = createWorld(91)
+  const { world, log } = simulate(w)
+  const { claims, board } = world.street
+  assert.equal(new Set(claims).size, claims.length)
+  for (const source of ['voices', 'atlas', 'ledger', 'matinee', 'eaves', 'spool']) {
+    assert.ok(log.filter(r => r.type === source).length <= 1)
+  }
+  for (const b of board) {
+    assert.ok(!('actors' in b || 'text' in b))
+    assert.ok(!world.people.some(p => b.note.includes(p.name)))
+  }
+  const responses = log.filter(r => r.ref != null)
+  assert.ok(responses.length > 0)
+  assert.ok(responses.some(r => log[r.ref].ref != null))
+  for (const r of responses) {
+    const source = board.find(note => note.seq === r.ref)
+    const distance = Math.abs(source.store - r.store)
+    assert.ok(distance > 0)
+    assert.ok(r.day - source.day >= Math.min(distance, 10 - distance))
+    assert.ok(r.day - source.day <= 16)
+    assert.equal(catalogue.get(r.type).reads, source.kind)
+    if (source.kind === 'rumor') {
+      assert.match(r.text, /未核消息/)
+      assert.notEqual(board.find(note => note.seq === r.seq)?.kind, 'fact')
+    }
+  }
+  const first = responses[0]
+  const wrong = structuredClone(log)
+  wrong[first.seq].ref = first.seq
+  assert.throws(() => audit(w, world, wrong), /来源未公开/)
+  wrong[first.seq].ref = first.ref
+  wrong[first.seq].text += '听说这一定是真的。'
+  assert.throws(() => audit(w, world, wrong), /叙述与来源不符/)
+  board.find(b => b.kind === 'rumor').kind = 'fact'
+  assert.throws(() => audit(w, world, log), /留言板不一致/)
 })

@@ -113,7 +113,7 @@ export function check(w) {
     const fail = reason => { throw Error(p.id + ' ' + reason) }
     if (!/^p\d+$/.test(p.id)) fail('身份非法')
     if (!Number.isSafeInteger(p.store) || !w.stores[p.store]) fail('位置越界')
-    if (typeof p.alive !== 'boolean') fail('存活标记错误')
+    if (typeof p.alive !== 'boolean' || (p.alive && p.deathDay != null)) fail('存活标记错误')
     const end = p.alive ? w.day : p.deathDay
     if (!Number.isSafeInteger(end) || end < 0 || end > w.day) fail('死亡日错误')
     if (!/^\d{4}-\d\d-\d\d$/.test(p.birth) ||
@@ -122,9 +122,12 @@ export function check(w) {
     for (const other of p.family) {
       if (other === p.id || !persons.get(other)?.family.includes(p.id)) fail('亲属关系错误')
     }
+    for (const [other, trust] of Object.entries(p.relations)) {
+      if (other === p.id || !persons.has(other) || !Number.isFinite(trust)) fail('关系对象或信任值错误')
+    }
     for (const m of p.memories) {
       if (!Number.isSafeInteger(m.day) || m.day < 0 || m.day > end ||
-          !Array.isArray(m.actors) || m.actors.some(id => {
+          !Array.isArray(m.actors) || !m.actors.includes(p.id) || m.actors.some(id => {
             const actor = persons.get(id)
             return !actor || (!actor.alive && actor.deathDay < m.day)
           })) fail('记忆时序或参与者错误')
