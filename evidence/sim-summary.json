@@ -1,0 +1,340 @@
+{
+  "stores": 10,
+  "people": 100,
+  "days": 100,
+  "catalogue": 60,
+  "observed": 60,
+  "unobserved": [],
+  "summaries": [
+    {
+      "seed": 91,
+      "logSHA256": "ed02a17cd089fb10413c4abaf9614dcc5d8020e4e2dcaeafe3b2ac34252040f0",
+      "worldSHA256": "4799e6d4d0830ca3d5b95cab588a8e17ac43ac3121ea997efb2a460c6f3d5de6",
+      "actions": 10000,
+      "observedTypes": 58,
+      "stories": 145,
+      "linkedOutcomes": 72,
+      "distinctBranches": 14,
+      "storyRepeatStore": 0,
+      "storyRepeatWorld": 0.8483,
+      "storyRepeat7days": 0,
+      "meanGapDays": 3.8815,
+      "uniqueLifeCourses": 100,
+      "shortageStoreDays": 37,
+      "stocks": {
+        "food": {
+          "initial": 36,
+          "min": 18,
+          "mean": 25.2,
+          "max": 30
+        },
+        "water": {
+          "initial": 40,
+          "min": 18,
+          "mean": 27.9,
+          "max": 33
+        },
+        "power": {
+          "initial": 12,
+          "min": 9,
+          "mean": 15.1,
+          "max": 19
+        },
+        "med": {
+          "initial": 8,
+          "min": 5,
+          "mean": 7.4,
+          "max": 9
+        },
+        "fuel": {
+          "initial": 10,
+          "min": 7,
+          "mean": 9.8,
+          "max": 13
+        },
+        "goods": {
+          "initial": 12,
+          "min": 10,
+          "mean": 13.1,
+          "max": 16
+        },
+        "wood": {
+          "initial": 14,
+          "min": 9,
+          "mean": 11.4,
+          "max": 15
+        },
+        "seed": {
+          "initial": 6,
+          "min": 5,
+          "mean": 6.1,
+          "max": 8
+        }
+      }
+    },
+    {
+      "seed": 2030,
+      "logSHA256": "9b69deb870fcfe6c9cd34d4746498f699dc2b66f8c9ffd3c60bc397cb55aa40f",
+      "worldSHA256": "bcbf4a0d8e3b30caa6d6f8644c5f3bb3fba8e58a76c3b533b93f848323d67841",
+      "actions": 10000,
+      "observedTypes": 58,
+      "stories": 154,
+      "linkedOutcomes": 77,
+      "distinctBranches": 14,
+      "storyRepeatStore": 0,
+      "storyRepeatWorld": 0.8571,
+      "storyRepeat7days": 0,
+      "meanGapDays": 4.4722,
+      "uniqueLifeCourses": 100,
+      "shortageStoreDays": 0,
+      "stocks": {
+        "food": {
+          "initial": 36,
+          "min": 25,
+          "mean": 29.2,
+          "max": 33
+        },
+        "water": {
+          "initial": 40,
+          "min": 29,
+          "mean": 31.4,
+          "max": 34
+        },
+        "power": {
+          "initial": 12,
+          "min": 13,
+          "mean": 16.3,
+          "max": 19
+        },
+        "med": {
+          "initial": 8,
+          "min": 5,
+          "mean": 6.8,
+          "max": 9
+        },
+        "fuel": {
+          "initial": 10,
+          "min": 9,
+          "mean": 11.1,
+          "max": 13
+        },
+        "goods": {
+          "initial": 12,
+          "min": 13,
+          "mean": 15.8,
+          "max": 19
+        },
+        "wood": {
+          "initial": 14,
+          "min": 10,
+          "mean": 12.9,
+          "max": 15
+        },
+        "seed": {
+          "initial": 6,
+          "min": 5,
+          "mean": 6.5,
+          "max": 8
+        }
+      }
+    },
+    {
+      "seed": 20261217,
+      "logSHA256": "28931aea1a79d8da0b37c5d468d7118ae0618f509841087e0ff5873f530b65d8",
+      "worldSHA256": "efe2a44a82cf2ae3b749cce955c29eed8d9d13e4e5671af2cf42d3eb3e37b996",
+      "actions": 10000,
+      "observedTypes": 58,
+      "stories": 152,
+      "linkedOutcomes": 76,
+      "distinctBranches": 14,
+      "storyRepeatStore": 0,
+      "storyRepeatWorld": 0.8553,
+      "storyRepeat7days": 0,
+      "meanGapDays": 5.331,
+      "uniqueLifeCourses": 100,
+      "shortageStoreDays": 9,
+      "stocks": {
+        "food": {
+          "initial": 36,
+          "min": 22,
+          "mean": 29.1,
+          "max": 32
+        },
+        "water": {
+          "initial": 40,
+          "min": 29,
+          "mean": 32.6,
+          "max": 36
+        },
+        "power": {
+          "initial": 12,
+          "min": 12,
+          "mean": 15.1,
+          "max": 17
+        },
+        "med": {
+          "initial": 8,
+          "min": 5,
+          "mean": 6.7,
+          "max": 9
+        },
+        "fuel": {
+          "initial": 10,
+          "min": 9,
+          "mean": 10,
+          "max": 11
+        },
+        "goods": {
+          "initial": 12,
+          "min": 10,
+          "mean": 13.6,
+          "max": 17
+        },
+        "wood": {
+          "initial": 14,
+          "min": 9,
+          "mean": 11.8,
+          "max": 15
+        },
+        "seed": {
+          "initial": 6,
+          "min": 5,
+          "mean": 6.9,
+          "max": 9
+        }
+      }
+    },
+    {
+      "seed": 8723,
+      "logSHA256": "aed271818b46829835e41f118461c9359e7027412407cc7aa9fb2c9cae8ae45e",
+      "worldSHA256": "db45ed832675ee3449151978070496f5f2da3bfae420515c5bfd8fa4bfa93987",
+      "actions": 10000,
+      "observedTypes": 58,
+      "stories": 154,
+      "linkedOutcomes": 77,
+      "distinctBranches": 14,
+      "storyRepeatStore": 0,
+      "storyRepeatWorld": 0.8571,
+      "storyRepeat7days": 0,
+      "meanGapDays": 4.4792,
+      "uniqueLifeCourses": 100,
+      "shortageStoreDays": 11,
+      "stocks": {
+        "food": {
+          "initial": 36,
+          "min": 24,
+          "mean": 29.9,
+          "max": 33
+        },
+        "water": {
+          "initial": 40,
+          "min": 25,
+          "mean": 30.8,
+          "max": 36
+        },
+        "power": {
+          "initial": 12,
+          "min": 0,
+          "mean": 3.4,
+          "max": 5
+        },
+        "med": {
+          "initial": 8,
+          "min": 5,
+          "mean": 6.4,
+          "max": 9
+        },
+        "fuel": {
+          "initial": 10,
+          "min": 9,
+          "mean": 10.9,
+          "max": 13
+        },
+        "goods": {
+          "initial": 12,
+          "min": 8,
+          "mean": 14.3,
+          "max": 18
+        },
+        "wood": {
+          "initial": 14,
+          "min": 10,
+          "mean": 12.5,
+          "max": 15
+        },
+        "seed": {
+          "initial": 6,
+          "min": 5,
+          "mean": 6.8,
+          "max": 9
+        }
+      }
+    },
+    {
+      "seed": 987654321,
+      "logSHA256": "757096a121f8b825ad2d97f35ea9f0df478a289d84a4d5873dd384e1bfc30a7c",
+      "worldSHA256": "73e2a7dc90b9c1247040e0005371651251961c038df9c43a67789e8cc5280a5b",
+      "actions": 10000,
+      "observedTypes": 60,
+      "stories": 143,
+      "linkedOutcomes": 71,
+      "distinctBranches": 16,
+      "storyRepeatStore": 0,
+      "storyRepeatWorld": 0.8322,
+      "storyRepeat7days": 0,
+      "meanGapDays": 4.9398,
+      "uniqueLifeCourses": 100,
+      "shortageStoreDays": 6,
+      "stocks": {
+        "food": {
+          "initial": 36,
+          "min": 26,
+          "mean": 30.9,
+          "max": 33
+        },
+        "water": {
+          "initial": 40,
+          "min": 22,
+          "mean": 30.6,
+          "max": 36
+        },
+        "power": {
+          "initial": 12,
+          "min": 10,
+          "mean": 13.2,
+          "max": 17
+        },
+        "med": {
+          "initial": 8,
+          "min": 5,
+          "mean": 6.7,
+          "max": 9
+        },
+        "fuel": {
+          "initial": 10,
+          "min": 9,
+          "mean": 10.5,
+          "max": 13
+        },
+        "goods": {
+          "initial": 12,
+          "min": 14,
+          "mean": 16.8,
+          "max": 19
+        },
+        "wood": {
+          "initial": 14,
+          "min": 10,
+          "mean": 12.1,
+          "max": 15
+        },
+        "seed": {
+          "initial": 6,
+          "min": 5,
+          "mean": 6.7,
+          "max": 9
+        }
+      }
+    }
+  ]
+}
