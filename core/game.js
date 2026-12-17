@@ -1,4 +1,5 @@
 import {milestones,progress} from './progress.js'
+import {neighborsDay,bond} from './community.js'
 import {checkBoard} from './board.js'
 import {createWorld,advance,rand,date,check} from './world.js'
 import {defaultLayout,layoutOf,choices,labels,tasks,buildings,places,destinations,outposts,capacity,recipes,brief} from './rules.js'
@@ -84,6 +85,7 @@ function receive(g,s,type){
     ensure(s.residents.length<2+s.buildings.bed*2,'床位已满，先扩建床铺')
     change(s,{food:1})
     s.residents.push(p.id)
+    p.fatigue=0
     p.trust+=2
     remember(g,p,'admit','初到店里，店主让出一个床位，分给我一份口粮。')
     log(g,s,'收留了'+p.name+'。'+p.history[0]+'。')
@@ -134,7 +136,11 @@ function search(g,s){
     const [title,text]=finds[t.place]
     s.album.push({title,text,place:t.place,day:g.day,source:t.place+'-'+s.id,foundBy:p?.id??'owner-'+s.id})
     t.text+=text
-    if(p){remember(g,p,'find',text);p.trust++}
+    if(p){
+      remember(g,p,'find',text)
+      Object.assign(p.memories[p.memories.length-1],{place:t.place,source:t.place+'-'+s.id})
+      p.trust++
+    }
   }
   log(g,s,t.text)
 }
@@ -154,6 +160,7 @@ function returnHome(g,s){
     p.experience++
     p.fatigue+=1
     remember(g,p,'return',text)
+    p.memories[p.memories.length-1].place=t.place
   }
   s.goals.explore=true
   progress(g,s,log)
@@ -196,6 +203,7 @@ function night(g){
     progress(g,store,log)
     store.active=false
   }
+  neighborsDay(g)
   advance(g)
   g.hour=8
   for(const store of g.stores)store.danger=(g.weather==='大风'?4:1)+Math.floor(rand(g)*3)
@@ -276,7 +284,7 @@ export function view(g,id){
     return {id,name,job,look:p.look,trait,task,mood,fatigue,trust,skill,wish,sick:!!sick,experience,age,
       bio:[p.look,p.history[0],...(trust>=3?[p.history[1],'家乡 · '+p.home+' / '+p.childhood,'爱好 · '+p.interest]:[]),
         ...(trust>=4?['教育 · '+p.education,'看重 · '+p.value]:[]),
-        ...s.residents.filter(other=>p.relations[other]!=null).map(other=>'对'+who(g,other).name+'的信任 '+p.relations[other])],
+        ...s.residents.filter(other=>p.relations[other]!=null).map(other=>bond(p,who(g,other))+' · 对'+who(g,other).name+'的信任 '+p.relations[other])],
       away:s.trip?.person===id,memories:p.memories.slice(-12).map(m=>m.text)}
   })
   return JSON.parse(JSON.stringify({
@@ -317,7 +325,10 @@ export function validate(g){
       for(const [k,n] of Object.entries(s.trip.loot))ensure(known(labels,k)&&Number.isSafeInteger(n)&&n>=0,'携带物资异常')
     }
   }
-  for(const p of g.people)for(const n of Object.values(p.wallet))ensure(Number.isSafeInteger(n)&&n>=0,'访客物资错误')
+  for(const p of g.people){
+    for(const n of Object.values(p.wallet))ensure(Number.isSafeInteger(n)&&n>=0,'访客物资错误')
+    if(p.partner)ensure(p.partner!==p.id && who(g,p.partner)?.partner===p.id && !p.family.includes(p.partner) && p.age>=18,'伴侣关系错误')
+  }
   checkSocial(g)
   checkBoard(g)
   return true

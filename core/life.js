@@ -1,3 +1,4 @@
+import {connections} from './community.js'
 import {rand,date} from './world.js'
 import {capacity,labels} from './rules.js'
 import {chapters,byKey} from './chapters.js'
@@ -200,6 +201,7 @@ export function settle(g,s,log){
       log(g,s,p.name+'因物资紧缺决定搬离。')
     }
   }
+  connections(g,group,log,s)
   s.brace=0
   let outcome='巡夜平安'
   if(defense<s.danger){

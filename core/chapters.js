@@ -6,9 +6,9 @@ const saw = (p, type) => p.memories.some(m => m.type === type)
 const after = (key, index, days) => (g,s,p) => p.memories.some(m =>
   m.type === 'result-' + key && m.index === index && g.day >= m.day + days)
 // 必须亲自见到并返程。物件留在原店，搬家只带走记忆。
-const found = word => (g,s,p) => p.memories.some((m,i) =>
-  m.type === 'find' && m.text.includes(word) &&
-  p.memories.slice(i+1).some(n => n.type === 'return' && n.day >= m.day))
+const found = (place,word) => (g,s,p) => p.memories.some((m,i) =>
+  m.type === 'find' && (m.place ? m.place===place : m.text.includes(word)) &&
+  p.memories.slice(i+1).some(n => n.type === 'return' && (!n.place || n.place===place) && n.day >= m.day))
 const chapter = (key, title, line, when, yes, no) => ({ key, title, line, when, options:[yes,no] })
 
 export const chapters = [
@@ -32,22 +32,22 @@ export const chapters = [
     (g,s,p)=>saw(p,'reunion')&&p.family.some(id=>s.residents.includes(id)),
     invest('匀两份食物加菜','food',2,'把两副碗筷挨着摆好。大家各讲了一件在别处受过的照应。',{ groupMood:7 }),
     option('留一晚慢慢聊','和家人在旧挂历上连起两条辗转的路线，才知道曾经只隔了一条街。',{ rest:2, mood:10 })),
-  chapter('borrowers','谁还欠一本书','那摞没盖归还章的卡，我总惦记着。现在连书架都找不全了，还要登人名吗？',found('借阅卡'),
+  chapter('borrowers','谁还欠一本书','那摞没盖归还章的卡，我总惦记着。现在连书架都找不全了，还要登人名吗？',found('school','借阅卡'),
     invest('用建材做匿名还书箱','wood',1,'把还书箱摆在门口，收回的旧书只记书名，不追问谁借过。',{ groupMood:4 }),
     option('先讲讲记得的故事','把最喜欢的一段读给来客听。有人记得另一个结尾，索性两版都留着。',{ mood:12 })),
-  chapter('roster','最后一格','九月一日那张值班表，到最后一格就断了。我们能不能也给轮班的人留个交接办法？',found('值班表'),
+  chapter('roster','最后一格','九月一日那张值班表，到最后一格就断了。我们能不能也给轮班的人留个交接办法？',found('clinic','值班表'),
     invest('用日用品制交班夹','goods',1,'把交班夹挂到门旁。空白页留给接班人，写清缺什么物资。',{ teamRest:1 }),
     option('轮流口头复述','请接班人复述一遍要紧事，自己也练习把长话说短。',{ xp:1 })),
-  chapter('ramp','纸上的出口','地铁站那幅疏散图没标台阶。看着近的出口，拉小车未必好走。',found('疏散线路图'),
+  chapter('ramp','纸上的出口','地铁站那幅疏散图没标台阶。看着近的出口，拉小车未必好走。',found('metro','疏散线路图'),
     invest('带一份水走查','water',1,'沿地面查看出入口，给推车绕行的位置补了标记，地下路段仍留白。',{ xp:3, delay:2 }),
     option('先画待核的路段','把凭记忆画的路线用虚线描出来，告诉大家出发前还得看现场。',{ trust:1 })),
-  chapter('matineeSeat','八月的座位','看到八月底的电影票，我想起散场时的灯。咱们也能给夜班的人留点消遣。',found('电影票'),
+  chapter('matineeSeat','八月的座位','看到八月底的电影票，我想起散场时的灯。咱们也能给夜班的人留点消遣。',found('mall','电影票'),
     invest('用一格电办小放映','power',1,'打开手机放了一段自己拍的街景，画面里还有赶末班车的人。',{ groupMood:8 }),
     option('口述一个新结尾','把记得的电影讲到一半就停下，换身边的人续讲。故事没散场，壶里的水先凉了。',{ mood:11 })),
-  chapter('seasoning','一勺是多少','早市那本油渍斑斑的菜谱，分量只写了“适量”。我想试试按人头分。',found('早市合影'),
+  chapter('seasoning','一勺是多少','早市那本油渍斑斑的菜谱，分量只写了“适量”。我想试试按人头分。',found('market','早市合影'),
     invest('拿一份食物试做','food',1,'把试好的咸淡和饭量记进本子，试吃的人把最后一口也分干净了。',{ teamRest:1, groupMood:5 }),
     option('写下家里的做法','把小时候家里量米的办法记在掌心大的纸上，给今晚的掌勺人作参考。',{ mood:9 })),
-  chapter('neighbors','没有收信人的信','居民楼那封感谢信写给整栋楼。也许帮忙的人从来没听过那声谢谢。',found('整栋楼'),
+  chapter('neighbors','没有收信人的信','居民楼那封感谢信写给整栋楼。也许帮忙的人从来没听过那声谢谢。',found('home','整栋楼'),
     invest('留一份日用品做留言簿','goods',1,'把簿子翻到空白页，只请大家写受到的帮助，不写住址。',{ groupMood:6 }),
     option('亲自向当班人道谢','跟值班的人道了谢，又替了一会儿班。',{ trust:1, mood:8 })),
 

@@ -84,6 +84,18 @@ function applyRules(run) {
   }
 }
 
+// 仅允许短批次、不同发起人的同一种无耗时交换。仍在持锁事务内执行完整规则。
+// 换单须匹配原单号，库存和限额按最新状态检查，任何其他写入都会关闭批次。
+function parallelBatch(db, id, input, head) {
+  const op = input.action.type
+  if (!['trade', 'gift', 'offer'].includes(op) || input.version >= head ||
+      head - input.version > 9 || input.version < 1) return false
+  const rows = db.prepare('SELECT store,operation FROM receipts WHERE version > ?').all(input.version)
+  return rows.length === head - input.version &&
+    rows.every(r => r.store !== id && r.operation === op) &&
+    new Set(rows.map(r => r.store)).size === rows.length
+}
+
 export function openGame(rules, { file = 'var/game.sqlite', seed = 20301201 } = {}) {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(file)
@@ -149,7 +161,7 @@ export function openGame(rules, { file = 'var/game.sqlite', seed = 20301201 } = 
         id = applyRules(() => rules.join(game, input.profile))
         db.prepare('INSERT INTO players VALUES(?,?)').run(id, sha(token))
       } else {
-        if (input.version !== version) throw new Rejection(409, '街区已发生变化，请刷新后再操作')
+        if (input.version !== version && !parallelBatch(db, id, input, version)) throw new Rejection(409, '街区已发生变化，请刷新后再操作')
         applyRules(() => rules.act(game, id, input.action))
       }
       rules.validate(game)

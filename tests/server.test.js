@@ -242,3 +242,26 @@ test('HTTP • 提交后响应发送前断线，重试不重复建档或扣发',
   assert.equal(retried.version, 2)
   assert.equal(retried.state.stock.food, owner.state.stock.food - 1)
 })
+
+test('同批异店交易 • 只合并不同发起店的同种即时操作，不重复成交，不跨越时钟', async t=>{
+  const real=await import('../core/game.js')
+  const { send }=await listen(t,openGame(real,{file:':memory:'}))
+  const users=[]
+  for(let i=0;i<4;i++)users.push((await send('/api/join',{key:key(),profile:{}})).body)
+  const post=(i,version,action,nonce=key())=>send('/api/act',{key:nonce,action,version},users[i].token)
+  const gift={type:'gift',to:3,item:'wood'}
+  const results=await Promise.all([0,1,2].map(i=>post(i,4,gift)))
+  assert.deepEqual(results.map(r=>r.status),[200,200,200])
+  assert.equal((await post(0,4,gift)).status,409)
+  const balance=(await send('/api/state',undefined,users[3].token)).body
+  assert.equal(balance.state.stock.wood,8)
+  const offer={type:'offer',give:'water',want:'food'}
+  assert.equal((await post(3,4,offer)).status,409)
+  const order=await post(3,7,offer)
+  const trade={type:'trade',id:order.body.state.social.offer.id,to:3}
+  const bought=await Promise.all([0,1,2].map(i=>post(i,8,trade)))
+  assert.deepEqual(bought.map(r=>r.status).sort(),[200,400,400])
+  assert.equal((await post(0,9,{type:'rest'})).status,200)
+  assert.equal((await post(1,9,gift)).status,409)
+  assert.equal((await post(1,11,gift)).status,409)
+})
