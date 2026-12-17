@@ -1,0 +1,158 @@
+{
+  "environment": {
+    "node": "v24.22.3",
+    "sqlite": "3.54.1",
+    "os": "linux",
+    "arch": "x64"
+  },
+  "seed": 20301201,
+  "clients": 10,
+  "perMinute": 10000,
+  "rounds": [
+    "gift",
+    "offer",
+    "trade",
+    "admit",
+    "build",
+    "exchange",
+    "market",
+    "return",
+    "charge",
+    "home",
+    "return",
+    "rest"
+  ],
+  "load": {
+    "playMs": 1294.27,
+    "commitsPerSecond": 92.72,
+    "conflicts": 203,
+    "conflictPercent": 62.85,
+    "attempts": {
+      "count": 120,
+      "p50": 3,
+      "p95": 4,
+      "p99": 5,
+      "max": 5
+    },
+    "intentMs": {
+      "count": 120,
+      "p50": 61.52,
+      "p95": 105.62,
+      "p99": 124.7,
+      "max": 127.43
+    },
+    "requestMs": {
+      "join_200": {
+        "count": 10,
+        "p50": 32.39,
+        "p95": 46.11,
+        "p99": 46.11,
+        "max": 46.11
+      },
+      "state_200": {
+        "count": 323,
+        "p50": 4.5,
+        "p95": 10.67,
+        "p99": 12.98,
+        "max": 15.04
+      },
+      "act_200": {
+        "count": 120,
+        "p50": 4.56,
+        "p95": 8.37,
+        "p99": 10.18,
+        "max": 16.51
+      },
+      "act_409": {
+        "count": 203,
+        "p50": 8.13,
+        "p95": 14,
+        "p99": 18.24,
+        "max": 19.06
+      }
+    }
+  },
+  "server": {
+    "wallMs": 1412.43,
+    "userMs": 947.28,
+    "systemMs": 102.3,
+    "cpuOneCorePercent": 74.31,
+    "rssBytesStart": 45932544,
+    "rssBytesEnd": 80449536,
+    "lifetimePeakRssBytes": 80449536,
+    "databaseBytes": 299008,
+    "walBytes": 4181832,
+    "shmBytes": 32768
+  },
+  "audit": {
+    "version": 130,
+    "day": 21,
+    "operations": {
+      "admit": 10,
+      "build": 10,
+      "craft": 10,
+      "exchange": 10,
+      "explore": 20,
+      "gift": 10,
+      "join": 10,
+      "offer": 10,
+      "rest": 10,
+      "return": 20,
+      "trade": 10
+    },
+    "stocks": {
+      "food": {
+        "start": 100,
+        "end": 88,
+        "min": 2,
+        "max": 20
+      },
+      "fuel": {
+        "start": 30,
+        "end": 41,
+        "min": 0,
+        "max": 8
+      },
+      "goods": {
+        "start": 40,
+        "end": 30,
+        "min": 0,
+        "max": 6
+      },
+      "med": {
+        "start": 20,
+        "end": 25,
+        "min": 2,
+        "max": 7
+      },
+      "power": {
+        "start": 40,
+        "end": 13,
+        "min": 0,
+        "max": 4
+      },
+      "seed": {
+        "start": 20,
+        "end": 33,
+        "min": 2,
+        "max": 8
+      },
+      "water": {
+        "start": 120,
+        "end": 74,
+        "min": 0,
+        "max": 16
+      },
+      "wood": {
+        "start": 50,
+        "end": 59,
+        "min": 1,
+        "max": 12
+      }
+    },
+    "balancedTransferItems": 30,
+    "residents": 10,
+    "snapshotBytes": 116568,
+    "databaseBytesAfterClose": 327680
+  }
+}
