@@ -91,7 +91,7 @@ function autonomous(g,s,p,group,log){
       p.resolved?.includes(e.after)))continue
     if(e.id==='solar'&&!s.buildings.solar || e.id==='purify'&&!s.buildings.filter)continue
     const q=e.pair?group.find(q=>q!==p&&ready(q)&&q.task==='自主'):null
-    if(e.pair&&!q || !e.when(s,p,g,q))continue
+    if(e.pair&&!q || !e.when(s,{...p,fatigue:p.fatigue*20},g,q))continue
     if(!Object.entries(e.delta).every(([k,d])=>s.stock[k]+d>=0&&s.stock[k]+d<=capacity(s)))continue
     let weight=e.weight??1
     if(recent.some(m=>m.type===e.id))weight*=.12
@@ -115,7 +115,7 @@ function autonomous(g,s,p,group,log){
   if(q){
     p.relations[q.id]=(p.relations[q.id]||0)+(e.trust||0)
     q.relations[p.id]=(q.relations[p.id]||0)+Math.sign(e.trust||0)
-    remember(g,q,e.id,text,p)
+    q.memories.push({day:g.day,type:e.id,text,actors:[p.id,q.id]})
   }
   remember(g,p,e.id,text,q)
   p.mood=clamp(p.mood+(e.mood||0))
@@ -192,7 +192,7 @@ export function settle(g,s,log){
     if(k){x[k]--;outcome='门口货箱倾倒，损失'+labels[k]+'×1'}
     else outcome='及时搬走零散物资，没有损失'
   }
-  if(++s.wear>=8 && b.gate){
+  if(b.gate && ++s.wear>=8){
     s.wear=0;b.gate--;log(g,s,'卷闸门滑轨磨损，防护降低一级。')
   }
   const festival={'2031-01-23':'春节，街坊来贴春联，红纸映亮了玻璃门。','2031-06-24':'端午，街口飘来粽叶的清香。','2031-10-01':'中秋，大家一起在屋顶看月亮。'}[date(g.day)]

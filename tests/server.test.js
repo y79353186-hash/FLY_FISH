@@ -58,7 +58,7 @@ async function listen(t, game, opts) {
     const body = res.headers.get('content-type').includes('application/json') ? await res.json() : await res.text()
     return { status: res.status, body, headers: res.headers }
   }
-  return { send, logs }
+  return { send, logs, server }
 }
 
 test('HTTP • 建档与跨店扣发均幂等，旧请求重放只读最新版，冲突动作回滚', async t => {
@@ -212,4 +212,33 @@ test('真实规则 • 两个会话跨店交易，重新开库后离线重试仍
     assert.deepEqual(result.state.stock, committed.state.stock)
     assert.deepEqual(reconnected.state(first.token), head.body)
   } finally { reconnected.close() }
+})
+
+test('HTTP • 提交后响应发送前断线，重试不重复建档或扣发', async t => {
+  const game = openGame(rules, { file: ':memory:' })
+  const { send, server } = await listen(t, game)
+  function dropAfterCommit() {
+    server.prependOnceListener('request', req => {
+      const mutate = game.mutate
+      game.mutate = (...args) => {
+        game.mutate = mutate
+        const result = mutate(...args)
+        req.socket.destroy()
+        return result
+      }
+    })
+  }
+  const profile = { key: key(), profile: {} }
+  dropAfterCommit()
+  await assert.rejects(send('/api/join', profile), /fetch failed/)
+  assert.equal(game.health().version, 1)
+  const { body: owner } = await send('/api/join', profile)
+  assert.equal(owner.version, 1)
+  const transfer = { key: key(), action: { type: 'send' }, version: 1 }
+  dropAfterCommit()
+  await assert.rejects(send('/api/act', transfer, owner.token), /fetch failed/)
+  assert.equal(game.health().version, 2)
+  const { body: retried } = await send('/api/act', transfer, owner.token)
+  assert.equal(retried.version, 2)
+  assert.equal(retried.state.stock.food, owner.state.stock.food - 1)
 })

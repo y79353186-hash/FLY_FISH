@@ -7,7 +7,7 @@ import { compileMini } from '../scripts/mini.js'
 import { createApp } from '../server/http.js'
 import { openGame } from '../server/storage.js'
 import * as rules from '../core/game.js'
-import { local } from '../mini/local.js'
+import { local, snapshotStore } from '../mini/local.js'
 import { remote } from '../mini/session.js'
 
 const memory = () => {
@@ -127,4 +127,66 @@ test('小游戏网络适配层与真实本机 HTTP SQLite 服务重连，提交�
   assert.deepEqual(await play(),next)
   await assert.rejects(play({type:'deeper'}))
   assert.deepEqual(await play(),next)
+})
+
+test('大档单片不超过 1 MB，分片中断不覆盖上次进度，损坏可检测', () => {
+  const disk = memory()
+  const write = disk.setStorageSync
+  let pieces=0
+  disk.setStorageSync = (key, text) => {
+    assert.ok(Buffer.byteLength(text)<1_000_000)
+    if (++pieces===5) throw Error('模拟第二轮第二片写入中断')
+    write(key, text)
+  }
+  const save = snapshotStore(disk)
+  const state = {game: {log: '街坊'.repeat(185000)}}
+  save.write(state)
+  assert.deepEqual(snapshotStore(disk).read(), state)
+  const next = { ...state, day:1 }
+  assert.throws(()=>save.write(next), /未写入/)
+  assert.deepEqual(snapshotStore(disk).read(), state)
+  save.write(next)
+  assert.deepEqual(snapshotStore(disk).read(), next)
+  write('changming/v1/solo/1/1','已损坏')
+  assert.throws(()=>save.read(), /校验/)
+})
+
+test('两份联机包共享 SQLite 街区，原生触控刷新、赠送和跨店寻亲', async t => {
+  const origin = 'https://example.org'
+  const game = openGame(rules,{file:':memory:'})
+  t.after(() => game.close())
+  let serial = 0
+  async function connect(platform) {
+    const files = await compileMini(platform, origin)
+    const disk = memory()
+    const host = { ...disk, request({url, header, data, success}) {
+      const cmd = url.slice((origin + '/api/').length)
+      const token = header.Authorization?.slice(7)
+      try {
+        const result = cmd==='nonce' ? {key:String(++serial).padStart(32,'0')}
+          : cmd==='state' ? game.state(token) : game.mutate(cmd,data,token)
+        success({statusCode:200, data:result})
+      } catch (error) {
+        success({statusCode:error.status || 500, data:{error:error.message}})
+      }
+    } }
+    const app = await boot(platform, Buffer.from(files['game.js']).toString(), host)
+    const click = async (...labels) => {
+      for (const label of labels) {
+        for (let i=0; i<4 && !app.labels().some(s=>s.startsWith(label)) && app.labels().includes('下一页');i++)
+          await app.tap('下一页')
+        await app.tap(label)
+      }
+    }
+    await click('跳过设置','来客','邀请住下')
+    return { click, read: () => game.state(JSON.parse(disk.getStorageSync('changming/v1/'+origin)).token).state }
+  }
+  const wx = await connect('wx')
+  const tt = await connect('tt')
+  await wx.click('邻里','刷新街区','邻里','第 2 店','赠送物资','送给第 2 店 1 饮水')
+  assert.equal(tt.read().stock.water,13)
+  await wx.click('邻里','第 2 店','寻亲')
+  await tt.click('邻里','刷新街区','邻里','第 1 店','同意居民迁往')
+  assert.equal(wx.read().residents.length,2)
+  assert.equal(tt.read().residents.length,0)
 })

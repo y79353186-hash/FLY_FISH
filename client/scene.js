@@ -1,9 +1,16 @@
+import { appearance } from './avatar.js'
+
 // 长明便利店。坐标以店内后墙拐角为原点，x 向右下、y 向左下、z 向上。
 // 环境装饰使用固定序列，重绘和动效不会消耗世界随机数。
 export function drawScene(c, width, height, state, time = 0) {
   c.save()
-  const scale = Math.max(width / 390, height / 370)
-  c.translate((width - scale * 390) / 2, (height - scale * 370) / 2)
+  // 长屏优先延伸街景，保留整间店。短屏先裁掉下方车道。
+  const scale = Math.max(width / 390, Math.min(width / 344, height / 370))
+  const extra = height / scale - 370
+  const offset = extra >= 0 ? extra * .52 : extra * .25
+  const top = Math.min(0, -offset)
+  const span = Math.max(370, height / scale)
+  c.translate((width - scale * 390) / 2, offset * scale)
   c.scale(scale, scale)
   c.lineJoin = c.lineCap = 'round'
   const { buildings: b = {}, weather = '', hour = 8, profile = {}, residents = [] } = state
@@ -148,14 +155,20 @@ export function drawScene(c, width, height, state, time = 0) {
     }
     c.restore()
   }
-  rect(0, 0, 390, 370, '#344852')
+  rect(0, top, 390, span, '#344852')
   flats(115, 19, 1, 6, false)
   flats(200, 28, -1, 5, true)
   flats(65, 86, -1, 2, false)
   flats(300, 64, 1, 2, true)
-  rect(0, 0, 390, 193, fade(0, 0, 0, 170, 'rgba(187,209,202,.34)', 'rgba(55,79,87,.33)'))
+  rect(0, top, 390, 193 - top, fade(0, 0, 0, 170, 'rgba(187,209,202,.34)', 'rgba(55,79,87,.33)'))
+  if (top < -12) {
+    for (let i = 0; i < 3; i++) wires(-10, -92 + i * 6, 430, -131, 80 + 17 * i, '#3b4c51', 1.25)
+    rect(317, -99, 6, 143, '#626e6d')
+    rect(316, -99, 1, 143, '#99a598')
+    line(306, -89, 332, -80, '#425257', 3)
+  }
   for (let i = 0; i < 3; i++) wires(-5, i * 7, 320, -55, 95 + i * 26, '#394d52', .8)
-  for (let i = 0; i < 4; i++) wires(340, -5, 395, 93 + i * 7, 1, '#354a50', .8)
+  for (let i = 0; i < 4; i++) wires(320, -45, 395, 93 + i * 7, 1, '#354a50', .8)
   foliage(23, 106, 27)
   foliage(63, 94, 17)
   foliage(356, 130, 25)
@@ -186,7 +199,7 @@ export function drawScene(c, width, height, state, time = 0) {
     oval(x, y, 20 + rand() * 48, 2 + rand() * 4, 'rgba(115,149,156,.29)')
     line(x + 10, y, x + 30, y, '#839799', .6)
   }
-  rect(0, 0, 390, 370, 'rgba(24,49,62,.21)')
+  rect(0, top, 390, span, 'rgba(24,49,62,.21)')
 
   // 基座、地板与墙面。
   shadow(-5, -4, 172, 175, -11)
@@ -409,14 +422,10 @@ export function drawScene(c, width, height, state, time = 0) {
     crate(50, 64, 7, 13)
   }
 
-  function character(x, y, z, id, dir, stride, rest = false, look = "") {
+  function character(x, y, z, id, dir, stride, rest = false, look = '') {
     const player = id === -1
-    const skin = player ? ({ 暖棕: '#d88e58', 深棕: '#945436' }[profile.skin] || '#ffc18a')
-      : ['#de9163','#f6b268','#bb7048'][id % 3]
-    const outfit = player ? ({ 青蓝: '#448da0', 草绿: '#6b943c' }[profile.outfit] || '#df5227')
-      : /深灰/.test(look) ? '#626979' : ['#538b78','#6784a4','#ddb035','#9a5764','#568e9b','#cf813c','#965439'][id % 7]
-    const hair = player ? profile.hair : !look ? ['短发','卷发','长发'][id % 3]
-      : /微卷/.test(look) ? '卷发' : /马尾/.test(look) ? '马尾' : '短发'
+    const { skin, outfit, hair, hairColor } = appearance(player ? profile : { id: 'p' + id, look,
+      age: state.visitor?.id === 'p' + id ? state.visitor.age : residents.find(r => r.id === 'p' + id)?.age })
     const phase = t * 2.3 + id * 4
     const swing = rest ? 0 : stride * sin(phase * 3)
     c.save()
@@ -433,7 +442,7 @@ export function drawScene(c, width, height, state, time = 0) {
     c.translate(0, a + sin(phase) * .45 - abs(swing))
     line(5, -23, 7 + swing * 2, -15, dark, 5)
     oval(8 + swing * 2, -14, 2.3, 2.3, skin)
-    if (hair === '长发') oval(-6, -27, 5, 9, '#31292a')
+    if (hair === '长发') oval(-6, -27, 5, 9, hairColor)
     path([-7,-12, -6,-24, -3,-28, 3,-28, 6,-25, 7,-12], '#34262a')
     path([-6,-13, -5,-24, -3,-27, 3,-27, 5,-24, 6,-13], outfit)
     path([-5,-24, 5,-23, 6,-13, -5,-13], 'rgba(46,23,26,.21)')
@@ -451,7 +460,7 @@ export function drawScene(c, width, height, state, time = 0) {
       rect(-4, -25, 10, 3, '#a23524')
       for (let i = 0; i < 3; i++) rect(-3 + i * 3, -25, 1, 3, '#fba557')
     }
-    const black = '#30282b'
+    const black = hairColor
     if (hair === '马尾') {
       oval(-9, -32, 3, 6, black)
       rect(-10, -36, 3, 1.5, '#d97432')
@@ -639,6 +648,21 @@ export function drawScene(c, width, height, state, time = 0) {
   rect(369, 235, 8, 4, '#923a2c')
   for (let i = 0; i < 4; i++) rect(369, 242 + 3 * i, 7, 1, '#635643')
 
+  if (extra > 0) {
+    foliage(398, 409, 76)
+    foliage(363, 411, 48)
+    foliage(36, 416, 52)
+    foliage(89, 423, 39)
+    for (let i = 0; i < 4; i++) {
+      const y = 393 + i * 12
+      const x = 100
+      wires(x, y, -13, y + 70, 8, '#202c32', 1.3)
+    }
+    for (let i = 0; i < 27; i++) {
+      const x = rand() * 330, y = 382 + rand() * 108
+      line(x,y,x+3,y+2,one(['#526364','#776349','#32444e']),1.7)
+    }
+  }
   if (state.lit) {
     line(370, 211, 346, 200, '#273740', 3)
     oval(344, 200, 9, 4, '#273740')
@@ -648,17 +672,17 @@ export function drawScene(c, width, height, state, time = 0) {
   if (/风/.test(weather)) {
     for (let i = 0; i < 23; i++) {
       const x = (rand() * 390 + t * 123) % 390
-      const y = rand() * 370 + 15 * sin(t * 4 + i)
+      const y = top + rand() * span + 15 * sin(t * 4 + i)
       line(x, y, x + 6 * cos(t * 6 + i), y - 3, '#e5b751', 1.7)
     }
   }
-  if (dusk) rect(0, 0, 390, 370, fade(0, 0, 370, 320, 'rgba(255,158,62,.35)', 'rgba(60,32,66,.38)'))
+  if (dusk) rect(0, top, 390, span, fade(0, 0, 370, 320, 'rgba(255,158,62,.35)', 'rgba(60,32,66,.38)'))
   if (night || rain || snow) {
     const darkness = c.createRadialGradient(195, 158, 62, 195, 158, 193)
     const dim = night ? 'rgba(9,22,49,.68)' : 'rgba(19,52,75,.24)'
     darkness.addColorStop(0, lit ? 'rgba(18,13,32,.11)' : dim)
     darkness.addColorStop(1, dim)
-    rect(0, 0, 390, 370, darkness)
+    rect(0, top, 390, span, darkness)
     if (state.lit && night) halo(344, 203, 55, 'rgba(255,226,121,.75)')
     if (lit) {
       halo(151, 146, 111, 'rgba(255,166,61,.15)')
@@ -667,7 +691,7 @@ export function drawScene(c, width, height, state, time = 0) {
     }
   }
   if (snow || rain) for (let i = 0; i < 80; i++) {
-    const y = (rand() * 390 + t * (snow ? 33 : 210)) % 390 - 10
+    const y = top + (rand() * span + t * (snow ? 33 : 210)) % (span + 20) - 10
     const x = (rand() * 390 + 390 - y * .2) % 390
     if (rain) line(x, y, x - 3, y + 15, 'rgba(218,241,246,.42)', .8)
     else oval(x + sin(i + t) * 4, y, 1.4, 1.4, 'rgba(255,255,250,.72)')
@@ -675,6 +699,6 @@ export function drawScene(c, width, height, state, time = 0) {
   const vignette = c.createRadialGradient(195, 180, 114, 195, 180, 257)
   vignette.addColorStop(0, 'rgba(8,25,35,0)')
   vignette.addColorStop(1, 'rgba(10,24,28,.54)')
-  rect(0, 0, 390, 370, vignette)
+  rect(0, top, 390, span, vignette)
   c.restore()
 }

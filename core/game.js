@@ -173,6 +173,7 @@ function craft(g,s,key){
 }
 
 function night(g){
+  g.hour=22
   for(const store of g.stores)if(store.active){
     settle(g,store,log)
     store.active=false
@@ -245,7 +246,7 @@ export function view(g,id){
   return JSON.parse(JSON.stringify({
     id,day:g.day,date:date(g.day),hour:g.hour,weather:g.weather,stock:s.stock,profile:s.profile,
     buildings:s.buildings,residents,crop:s.crop,trip:s.trip,story:s.story,places:s.places,goals:s.goals,
-    visitor:v && {id:v.id,name:v.name,job:v.job,trait:v.trait,look:v.look,need:v.need,
+    visitor:v && {id:v.id,age:v.age,name:v.name,job:v.job,trait:v.trait,look:v.look,need:v.need,
       pay:v.pay && v.wallet[v.pay]>=1+s.buildings.shelf?v.pay:null,amount:1+s.buildings.shelf},
     log:s.log.slice(-100),album:s.album,social:neighborhood(g,s),guard:guard(g,s),danger:s.danger,
     lit:streetLit(g),brace:s.brace

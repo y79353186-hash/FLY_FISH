@@ -1,3 +1,4 @@
+import { appearance } from '../client/avatar.js'
 import { drawScene } from '../client/scene.js'
 import { labels } from '../core/rules.js'
 import { menu, player, randomize } from './menus.js'
@@ -155,6 +156,33 @@ export function run(host, session, online) {
     button('跳过设置',w/2+4,y+149,w/2-19,() => commit({}),gold)
     text(online ? '联机测试' : '单机调试',w-18,y+36,14,green,80,'right')
   }
+  function portrait(character, x, y) {
+    const { skin, outfit, hairColor, hair, elder, look } = appearance(character)
+    const disc = (dx, dy, r, color) => {
+      c.fillStyle = color
+      c.beginPath(); c.arc(x+dx, y+dy, r, 0, 2*Math.PI); c.fill()
+    }
+    disc(0,0,23,sage)
+    if (hair === '长发') box(x-14,y-9,28,29,hairColor,8)
+    if (hair === '马尾') disc(12,-9,7,hairColor)
+    box(x-15,y+9,30,13,outfit,6)
+    box(x-4,y+6,8,7,skin,4)
+    disc(0,-5,14,hairColor)
+    disc(0,-1,12,skin)
+    box(x-11,y-16,22,9,hairColor,4)
+    if (hair === '卷发') {
+      for (let i=-1;i<=1;i++) disc(i*9,-12,6,hairColor)
+    } else disc(-6,-10,5,hairColor)
+    for (const dx of [-5,5]) {
+      if (look.includes('眼镜')) {
+        disc(dx,-1,4,ink)
+        disc(dx,-1,3,paper)
+      }
+      disc(dx,-1,1.5,ink)
+      if (elder) box(x+dx-2,y-6,4,1,hairColor)
+    }
+    box(x-2,y+4,5,1.4,'#8b4736')
+  }
   function sheet() {
     buttons = []
     const scene = active()
@@ -181,7 +209,9 @@ export function run(host, session, online) {
     }
     if (s) header()
     box(0,y,w,h-y,paper)
-    text(title,17,y+29,21,ink,w-118,'left',true)
+    const face = scene.key==='角色资料' ? draft : scene.key==='来客' ? s.visitor : scene.key==='档案' ? scene.arg : null
+    if (face) portrait(face,38,y+28)
+    text(title,face?72:17,y+29,21,ink,w-(face?170:118),'left',true)
     if (scene.key !== '在外')
       button('返回',w-88,y+5,73,() => stack.pop())
     let pos = y+58
