@@ -1,6 +1,6 @@
 import {rand,date} from './world.js'
 import {capacity,labels} from './rules.js'
-import {events} from './sim-events.js'
+import {events,canClaim,read,readable,notices,rememberStory} from './board.js'
 import {streetLit} from './social.js'
 
 const residents=(g,s)=>s.residents.map(id=>g.people.find(p=>p.id===id)).filter(p=>p.id!==s.trip?.person)
@@ -83,12 +83,17 @@ function follow(g,s,p,log){
 // 与批量模拟共享事件前置和实际效果，结算采用游戏内疲劳尺度（4 点需休息）。
 function autonomous(g,s,p,group,log){
   const candidates=[]
+  const board=notices(g)
   const recent=p.memories.slice(-4)
   let total=0
   for(const e of events){
     if(e.story && (s.played?.includes(e.id)||g.day-(s.lastStory??-2)<2))continue
-    if(e.after && (!p.memories.some(m=>m.type===e.after && m.actors[0]===p.id && m.day<g.day && m.day>=g.day-12) ||
-      p.resolved?.includes(e.after)))continue
+    if(!canClaim(e,board,g.day))continue
+    const ref=read(e,board,s.id,g.day,g.stores.length,g.street?.blocks)
+    if(e.from&&!ref)continue
+    const cause=e.after&&p.memories.find(m=>m.type===e.after && m.actors[0]===p.id &&
+      m.day<g.day && m.day>=g.day-12 && board.history[m.notice]?.store===s.id)
+    if(e.after&&(!cause||p.resolved?.includes(e.after)))continue
     if(e.id==='solar'&&!s.buildings.solar || e.id==='purify'&&!s.buildings.filter)continue
     const q=e.pair?group.find(q=>q!==p&&ready(q)&&q.task==='自主'):null
     if(e.pair&&!q || !e.when(s,{...p,fatigue:p.fatigue*20},g,q))continue
@@ -97,27 +102,27 @@ function autonomous(g,s,p,group,log){
     if(recent.some(m=>m.type===e.id))weight*=.12
     if(e.pair)weight*=Math.max(.2,1+(p.relations[q.id]||0)/10)
     if(e.after)weight*=5
-    if(e.story)weight*=3
+    if(e.story)weight*=ref?6:3
     if(e.delta.water>0 && s.stock.water<6 || e.delta.food>0 && s.stock.food<6)weight*=6
     total+=weight
-    candidates.push({e,q,total})
+    candidates.push({e,q,total,ref,cause})
   }
   const r=rand(g)*total
-  const {e,q}=candidates.find(c=>c.total>r)
+  const {e,q,ref,cause}=candidates.find(c=>c.total>r)
   if(e.story){
     ;(s.played??=[]).push(e.id)
     s.lastStory=g.day
   }
   if(e.after)(p.resolved??=[]).push(e.after)
   for(const [k,d] of Object.entries(e.delta))s.stock[k]+=d
-  const text=(p.name+'为了'+e.motivation+'，'+e.action+'。'+e.effect+'。')
-    .replace(/@/g,p.name).replace(/#/g,q?.name??'')
+  const text=readable(e,p,q,ref)
   if(q){
     p.relations[q.id]=(p.relations[q.id]||0)+(e.trust||0)
     q.relations[p.id]=(q.relations[p.id]||0)+Math.sign(e.trust||0)
     q.memories.push({day:g.day,type:e.id,text,actors:[p.id,q.id]})
   }
   remember(g,p,e.id,text,q)
+  if(e.story)rememberStory(g,s,e,p.memories[p.memories.length-1],cause,ref)
   p.mood=clamp(p.mood+(e.mood||0))
   p.fatigue=Math.max(0,p.fatigue+((e.tired??1)<0?-1:1))
   log(g,s,text)

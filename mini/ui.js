@@ -2,6 +2,7 @@ import { appearance } from '../client/avatar.js'
 import { drawScene } from '../client/scene.js'
 import { labels } from '../core/rules.js'
 import { menu, player, randomize } from './menus.js'
+import { shareCard } from './share.js'
 import { storage } from './session.js'
 
 const ink = '#213836', paper = '#fff6df', sage = '#d5e0c8'
@@ -73,7 +74,14 @@ export function run(host, session, online) {
         confirmHold: false, confirmType: 'done', fail: fallback })
     } else fallback()
   }
-  const ui = { open, commit, nickname, toggle, online }
+  const platform = typeof wx !== 'undefined' && host===wx ? 'wx' :
+    typeof tt !== 'undefined' && host===tt ? 'tt' : null
+  const share = online && platform && shareCard(host,platform)
+  const ui = { open, commit, nickname, toggle, online, share:share && (() => {
+    if (active()?.key !== '分享游戏' || s?.permissions?.share !== true) return
+    stack.pop()
+    try { share() } catch { warning = '暂时无法打开分享面板' }
+  }) }
   host.onKeyboardConfirm?.(({ value }) => {
     if (active()?.key === '角色资料') draft.nickname = value.trim().slice(0, 10)
     dirty = true
@@ -183,9 +191,23 @@ export function run(host, session, online) {
     }
     box(x-2,y+4,5,1.4,'#8b4736')
   }
+  function visit(neighbor) {
+    const side = Math.min(w, (bottom-top-150)*390/370)
+    const height = side*370/390
+    const y = top + (bottom-top-height-100)/2
+    text('第 ' + (neighbor.id+1) + ' 店 · 参观',w/2,y-22,19,paper,w-32,'center',true)
+    c.save()
+    c.translate((w-side)/2,y)
+    drawScene(c,side,height,{ buildings:neighbor.buildings, layout:neighbor.layout, coop:neighbor.coop,
+      weather:s.weather, hour:s.hour, lit:s.lit, trip:true },0)
+    c.restore()
+    text('公开设施与布局 · 不展示人物和库存',w/2,y+height+26,15,paper,w-30,'center')
+    button('返回邻店',15,bottom-46,w-30,() => stack.pop(),gold)
+  }
   function sheet() {
     buttons = []
     const scene = active()
+    if (scene.key === '参观') return visit(scene.arg)
     const {title,items} = menu(s, scene, draft, options, ui)
     const base = top + (s ? 82 : 0)
     let y = base

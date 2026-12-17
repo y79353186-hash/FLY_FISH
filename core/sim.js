@@ -1,45 +1,7 @@
 import { advance, check, createWorld, date, rand } from './world.js'
-import { events as local } from './sim-events.js'
-import { bulletins, reactions } from './sim-street.js'
+import { events, catalogue, canClaim, read, publish, readable } from './board.js'
 
-const events = [...local, ...reactions]
-
-export const catalogue = new Map(events.map(e => [e.id, e]))
-if (catalogue.size !== events.length || events.some(e => e.after && !catalogue.has(e.after))) {
-  throw Error('事件定义重复或存在未知前置')
-}
-for (const e of reactions) {
-  if (!e.story || e.after || !e.from.length || !['rumor', 'fact'].includes(e.reads) ||
-      e.from.some(id => !catalogue.has(id) || bulletins[id]?.kind !== e.reads) ||
-      e.reads === 'rumor' && bulletins[e.id]?.kind === 'fact') throw Error('错误公告来源 ' + e.id)
-}
-
-// 临时的分段开放日，避免首周查遍整条街。每件街区物件只能有一个发现者。
-// 绿豆盘与家乡食谱是各店独立的私人项目，不消耗同一件街区物件。
-const openDay = { voices: 0, atlas: 11, spool: 21, eaves: 34, ledger: 53, matinee: 67 }
-const streetOnly = e => !!e.from || Object.hasOwn(openDay, e.id)
-const canClaim = (e, street, day) => !streetOnly(e) ||
-  (day >= (openDay[e.id] ?? 0) && !street.claims.includes(e.id))
-
-// 留言板抄件沿环形街道每日送到下一家。核实消息到达后，过期传闻不得再作行动依据。
-function read(e, street, store, day, size) {
-  if (!e.from) return null
-  const arrived = b => {
-    const distance = Math.abs(b.store - store)
-    return day - b.day >= Math.max(1, Math.min(distance, size - distance))
-  }
-  return street.board.findLast(b => b.store !== store && e.from.includes(b.type) &&
-    b.kind === e.reads && arrived(b) && day - b.day <= 16 &&
-    !(b.kind === 'rumor' && street.board.some(n => n.type === 'northDesk' && arrived(n))))
-}
-
-function publish(street, e, r) {
-  if (streetOnly(e)) street.claims.push(e.id)
-  const notice = bulletins[e.id]
-  if (notice) street.board.push({
-    seq: r.seq, type: e.id, day: r.day, store: r.store, kind: notice.kind, note: notice.note
-  })
-}
+export { catalogue }
 
 const capacity = 100
 const clamp = x => Math.min(100, Math.max(0, x))
@@ -49,12 +11,6 @@ const apply = (stock, delta) => {
   if (!valid(stock, delta)) throw Error('库存变化越界')
   for (const [k, v] of Object.entries(delta)) stock[k] += v
 }
-const readable = (e, p, q, ref) => (ref
-  ? '在街坊留言板看到第' + (ref.store + 1) + '号店的' +
-    (ref.kind === 'rumor' ? '未核消息' : '公开记录') + '「' + ref.note + '」'
-  : '') + (p.name + '为了' + e.motivation + '，' + e.action + '。' + e.effect + '。')
-  .replaceAll('@', p.name).replaceAll('#', q?.name ?? '')
-
 function source(e, p, day) {
   if (!e.after) return null
   return p.memories.findLast(m => m.type === e.after && m.actors[0] === p.id &&

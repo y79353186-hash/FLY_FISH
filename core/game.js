@@ -1,5 +1,6 @@
+import {checkBoard} from './board.js'
 import {createWorld,advance,rand,date,check} from './world.js'
-import {choices,labels,tasks,buildings,places,capacity,recipes,brief} from './rules.js'
+import {defaultLayout,layoutOf,choices,labels,tasks,buildings,places,capacity,recipes,brief} from './rules.js'
 import {neighborhood,social,checkSocial,streetLit} from './social.js'
 import {settle,guard,talk,choose,remember} from './life.js'
 
@@ -36,7 +37,7 @@ export function newGame(seed=20301201){
       residents:[],visitor:null,trip:null,story:null,log:[],crop:0,danger:2,brace:0,
       places:Object.fromEntries(keys(places).map(k=>[k,12])),
       goals:{admit:false,explore:false,exchange:false,build:false},album:[],active:false,
-      layout:keys(buildings),wear:0})
+      layout:[...defaultLayout],wear:0,coop:false,fed:false})
   }
   for(const p of g.people){
     p.task='自主'
@@ -157,10 +158,14 @@ function craft(g,s,key){
   const [title,cost,facility]=recipes[key]
   ensure(!facility||s.buildings[facility],'需要先修建设施')
   const reward={cook:{food:4+s.buildings.kitchen},charge:{power:4},recycle:{wood:1+s.buildings.bench}}[key]||{}
+  if(key==='coop')ensure(!s.coop,'已经有鸡舍了')
+  if(key==='feed')ensure(s.coop&&!s.fed,s.coop?'今天已喂过':'请先修建鸡舍')
   if(key==='sow')ensure(!s.crop,'菜苗正在生长')
   if(key==='brace')ensure(!s.brace,'沙袋已备好')
   if(key==='aid')ensure(s.residents.length,'店里还没有居民')
   change(s,cost,reward)
+  if(key==='coop')s.coop=true
+  if(key==='feed')s.fed=true
   if(key==='sow')s.crop=1
   if(key==='brace')s.brace=3
   if(key==='aid')for(const id of s.residents){
@@ -175,6 +180,12 @@ function craft(g,s,key){
 function night(g){
   g.hour=22
   for(const store of g.stores)if(store.active){
+    if(store.fed){
+      const eggs=Math.min(3,capacity(store)-store.stock.food)
+      store.stock.food+=eggs
+      store.fed=false
+      log(g,store,'捡回鸡蛋，入库食物×'+eggs+'。')
+    }
     settle(g,store,log)
     store.active=false
   }
@@ -204,6 +215,15 @@ export function act(g,id,a){
       break
     case 'deeper':ensure(s.trip,'尚未出发');search(g,s);break
     case 'return':ensure(s.trip,'尚未出发');returnHome(g,s);break
+    case 'layout':{
+      const {i,j}=a
+      ensure([0,1,2].includes(i)&&[0,1,2].includes(j)&&i!==j,'请选择两个不同的位置')
+      const layout=[...layoutOf(s)]
+      ;[layout[i],layout[j]]=[layout[j],layout[i]]
+      s.layout=layout
+      log(g,s,'调整了'+buildings[layout[i]][0]+'和'+buildings[layout[j]][0]+'的位置。')
+      break
+    }
     case 'build':{
       const k=a.building
       ensure(known(buildings,k) && s.buildings[k]<2,'不可再升级')
@@ -241,6 +261,9 @@ export function view(g,id){
     const p=who(g,pid)
     const {id,name,job,trait,task,mood,fatigue,trust,skill,wish,sick,experience,age}=p
     return {id,name,job,look:p.look,trait,task,mood,fatigue,trust,skill,wish,sick:!!sick,experience,age,
+      bio:[p.look,p.history[0],...(trust>=3?[p.history[1],'家乡 · '+p.home+' / '+p.childhood,'爱好 · '+p.interest]:[]),
+        ...(trust>=4?['教育 · '+p.education,'看重 · '+p.value]:[]),
+        ...s.residents.filter(other=>p.relations[other]!=null).map(other=>'对'+who(g,other).name+'的信任 '+p.relations[other])],
       away:s.trip?.person===id,memories:p.memories.slice(-12).map(m=>m.text)}
   })
   return JSON.parse(JSON.stringify({
@@ -249,7 +272,7 @@ export function view(g,id){
     visitor:v && {id:v.id,age:v.age,name:v.name,job:v.job,trait:v.trait,look:v.look,need:v.need,
       pay:v.pay && v.wallet[v.pay]>=1+s.buildings.shelf?v.pay:null,amount:1+s.buildings.shelf},
     log:s.log.slice(-100),album:s.album,social:neighborhood(g,s),guard:guard(g,s),danger:s.danger,
-    lit:streetLit(g),brace:s.brace
+    lit:streetLit(g),brace:s.brace,layout:layoutOf(s),coop:!!s.coop,fed:!!s.fed
   }))
 }
 export function validate(g){
@@ -258,6 +281,8 @@ export function validate(g){
   const located=new Set()
   for(const s of g.stores){
     if(s.profile)identity(s.profile)
+    ensure(Array.isArray(s.layout)&&[3,10].includes(s.layout.length)&&defaultLayout.every(k=>s.layout.includes(k)),'设施布局非法')
+    ensure([s.coop,s.fed].every(v=>v===undefined||typeof v==='boolean') && (!s.fed||s.coop),'养殖状态异常')
     for(const k of keys(buildings))ensure([0,1,2].includes(s.buildings[k]),'设施等级错误')
     for(const k of resources)ensure(s.stock[k]>=0&&s.stock[k]<=capacity(s),'库存越界')
     for(const k of keys(places))ensure(Number.isInteger(s.places[k])&&s.places[k]>=0&&s.places[k]<=12,'探索余量错误')
@@ -275,5 +300,6 @@ export function validate(g){
   }
   for(const p of g.people)for(const n of Object.values(p.wallet))ensure(Number.isSafeInteger(n)&&n>=0,'访客物资错误')
   checkSocial(g)
+  checkBoard(g)
   return true
 }

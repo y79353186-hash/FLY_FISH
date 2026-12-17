@@ -9,6 +9,8 @@ import { openGame } from '../server/storage.js'
 import * as rules from '../core/game.js'
 import { local, snapshotStore } from '../mini/local.js'
 import { remote } from '../mini/session.js'
+import { shareCard } from '../mini/share.js'
+import { menu } from '../mini/menus.js'
 
 const memory = () => {
   const data = new Map()
@@ -51,9 +53,16 @@ async function boot(platform, code, storage) {
     onTouch({ changedTouches: [platform==='wx' ? {clientX:x,clientY:y} : {screenX:x,screenY:y}] })
     await frame()
   }
+  async function click(...buttons) {
+    for (const label of buttons) {
+      for (let i=0; i<4 && !labels().some(s=>s.startsWith(label)) && labels().includes('下一页');i++)
+        await tap('下一页')
+      await tap(label)
+    }
+  }
   hide(); show()
   await frame()
-  return { tap, labels }
+  return { tap, labels, click }
 }
 
 for (const platform of ['wx','tt']) {
@@ -81,6 +90,26 @@ for (const platform of ['wx','tt']) {
     assert.ok(game.stores[0].residents.length)
     assert.ok(app.labels().includes('店志'))
     rules.validate(game)
+  })
+  test(platform + ' 可调整布局、查看居民档案与旧记录、建鸡舍喂鸡', async () => {
+    const disk = memory()
+    const files = await compileMini(platform)
+    const app = await boot(platform,Buffer.from(files['game.js']).toString(),disk)
+    const read = () => snapshotStore(disk).read().game
+    await app.click('跳过设置','来客','邀请住下')
+    const person = read().people[0]
+    await app.click('街坊',person.name,'生平与过往')
+    assert.ok(app.labels().join('').includes(person.history[0]))
+    await app.click('返回','共同记忆')
+    assert.ok(app.labels().join('').includes('初到店里'))
+    await app.click('返回','返回','返回','建设','调整布局','对调 货架 与 工作台')
+    assert.deepEqual(read().stores[0].layout,['bench','shelf','garden'])
+    await app.click('生产','修建鸡舍')
+    assert.ok(read().stores[0].coop)
+    await app.click('生产','喂鸡 · 今晚收蛋')
+    assert.ok(read().stores[0].fed)
+    await app.click('查看店志','按日回看','第 1 天')
+    assert.ok(app.labels().join('').includes('便利店重新开门'))
   })
   test(platform + ' 联机包不含单机世界或 HTTP 地址', async () => {
     await assert.rejects(compileMini(platform,'http://example.org'))
@@ -171,22 +200,65 @@ test('两份联机包共享 SQLite 街区，原生触控刷新、赠送和跨店
       }
     } }
     const app = await boot(platform, Buffer.from(files['game.js']).toString(), host)
-    const click = async (...labels) => {
-      for (const label of labels) {
-        for (let i=0; i<4 && !app.labels().some(s=>s.startsWith(label)) && app.labels().includes('下一页');i++)
-          await app.tap('下一页')
-        await app.tap(label)
-      }
-    }
+    const {click} = app
     await click('跳过设置','来客','邀请住下')
     return { click, read: () => game.state(JSON.parse(disk.getStorageSync('changming/v1/'+origin)).token).state }
   }
   const wx = await connect('wx')
   const tt = await connect('tt')
-  await wx.click('邻里','刷新街区','邻里','第 2 店','赠送物资','送给第 2 店 1 饮水')
+  await wx.click('邻里','刷新街区','邻里','第 2 店','参观店铺','返回邻店','赠送物资','送给第 2 店 1 饮水')
   assert.equal(tt.read().stock.water,13)
   await wx.click('邻里','第 2 店','寻亲')
   await tt.click('邻里','刷新街区','邻里','第 1 店','同意居民迁往')
   assert.equal(wx.read().residents.length,2)
   assert.equal(tt.read().residents.length,0)
+})
+
+test('分享默认关闭，审批与二次主动点击前零调用，仅传静态素材', () => {
+  const calls = []
+  const host = {shareAppMessage: card => calls.push(card)}
+  const sample = {
+    wx: {imageUrl:'https://example.org/card.png',imageUrlId:'test_wx'},
+    tt: {templateId:'test_tt'}
+  }
+  for (const platform of ['wx','tt']) {
+    const config = sample[platform]
+    assert.equal(shareCard(host,platform),null)
+    assert.equal(shareCard(host,platform,config),null)
+    assert.equal(shareCard(host,platform,{authorized:true}),null)
+    const printed = []
+    const ui = {online:true, open:key=>printed.push(key)}
+    const s = {profile:{nickname:'不会外传'}}
+    const settings = () => menu(s,{key:'设置'},null,{},ui).items
+    assert.ok(!settings().find(i=>i.text==='分享游戏'))
+    ui.share = shareCard(host,platform,{...config,authorized:true,query:'敏感参数'})
+    assert.ok(!settings().find(i=>i.text==='分享游戏'))
+    s.permissions = {share:true}
+    settings().find(i=>i.text==='分享游戏').handle()
+    assert.deepEqual(printed,['分享游戏'])
+    assert.equal(calls.length,0)
+    const confirm = menu(s,{key:printed[0]},null,{},ui).items.find(i=>i.text==='打开分享面板')
+    confirm.handle()
+    assert.deepEqual(calls.pop(),{title:'末日不打烊',...config,...(platform==='wx'?{toCurrentGroup:false}:{})})
+  }
+})
+
+test('街区任务在单机和联机菜单均可操作，旧视图兼容、完工后不重复提交', () => {
+  for (const online of [true,false]) {
+    const s = {social:{project:{done:true},blocked:[],neighbors:[]}}
+    const actions = []
+    let screen = {key:'邻里'}
+    const controls = {online,open:key=>{screen={key}},commit:a=>actions.push(a)}
+    const render = () => menu(s,screen,null,{},controls).items
+    assert.ok(!render().some(i=>i.text.startsWith('街区任务')))
+    const options = [{id:'a',label:'方案甲',cost:'消耗 1 饮水'},{id:'b',label:'方案乙',cost:'消耗 1 建材'}]
+    s.social.mission = {step:1, mine:1, done:false, title:'街区共建', text:'邻店来信', options}
+    render().find(i=>i.text.startsWith('街区任务')).handle()
+    const choice = render().find(i=>i.text==='方案乙')
+    assert.equal(choice.detail,options[1].cost)
+    choice.handle()
+    assert.deepEqual(actions,[{type:'mission',step:1,choice:'b'}])
+    s.social.mission.done = true
+    assert.ok(!render().some(i=>i.handle))
+  }
 })

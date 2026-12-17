@@ -14,6 +14,7 @@ export function drawScene(c, width, height, state, time = 0) {
   c.scale(scale, scale)
   c.lineJoin = c.lineCap = 'round'
   const { buildings: b = {}, weather = '', hour = 8, profile = {}, residents = [] } = state
+  const layout = state.layout?.length === 3 ? state.layout : ['shelf','bench','garden']
   const rain = /雨/.test(weather), snow = /雪/.test(weather)
   const night = hour >= 19 || hour < 6
   const dusk = (hour >= 16 || hour < 8) && !night
@@ -298,11 +299,11 @@ export function drawScene(c, width, height, state, time = 0) {
       i += n
     }
   }
-  function shelves(x, y, w, rows, stocked) {
+  function shelves(x, y, w, rows, stocked, z = 0) {
     const h = 4 + 13 * rows
-    shadow(x, y, w, 13)
-    box(x, y, 0, w, 13, h, '#eeb16a', '#552f24', '#733c2c')
-    surface(x, y + 13, h, 'left', () => {
+    shadow(x, y, w, 13, z)
+    box(x, y, z, w, 13, h, '#eeb16a', '#552f24', '#733c2c')
+    surface(x, y + 13, z + h, 'left', () => {
       for (let i = 0; i < rows; i++) {
         const v = (i + 1) * 13
         goods(3, v, stocked ? w - 3 : w * (.24 + rand() * .36), 10)
@@ -315,13 +316,63 @@ export function drawScene(c, width, height, state, time = 0) {
       rect(w * .52, 0, 1.6, h - 2, '#ac6731')
     })
   }
+  // 三个可换位区域。显示顺序与走道取决于位置，设施等级始终来自同一份存档。
+  function place(slot) {
+    const item = layout[slot]
+    const [x,y,z,w,d] = [[47,62,0,52,16],[88,4,0,32,16],[183,69,-11,40,16]][slot]
+    if (!b[item]) {
+      if (slot === 0) {
+        shadow(48, 63, 49, 15)
+        box(48, 63, 0, 49, 15, 7, '#a26737')
+        crate(50, 64, 7, 13)
+      } else if (slot === 1) shelves(88, 3, 31, 3, false)
+      return
+    }
+    if (item === 'garden') {
+      if (slot === 1) surface(x, 0, 55, 'left', () => {
+        rect(0, 0, w, 33, '#603a30')
+        rect(2, 2, w - 4, 29, fade(0, 0, 0, 33, '#5c8994', '#f4bc75'))
+        path([2,24, 23,2, 29,2, 2,30], 'rgba(255,246,209,.46)')
+        rect(w / 2, 0, 1.5, 33, '#724436')
+        rect(0, 25, w, 1.5, '#724436')
+      })
+      const [u,v,a,h] = slot === 2 ? [188,36,27,67] : [x,y,w,d]
+      shadow(u, v, a, h, z)
+      box(u, v, z, a, h, 9, '#c18c51')
+      box(u + 2, v + 2, z + 9, a - 4, h - 4, 1, '#53332b')
+      const nx = Math.floor(a / 10), ny = Math.max(1, Math.floor(h / 12))
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const [px, py] = pos(u + (i + .5) * a / nx, v + (j + .5) * h / ny, z + 11)
+        if (state.crop) foliage(px, py - 2, 3 + Math.min(4, Number(state.crop) || 1))
+        else oval(px, py, 4, 2, '#72402c')
+      }
+      return
+    }
+    const rack = item === 'shelf', rows = b.shelf > 1 ? 3 : 2
+    if (rack) shelves(x, y, w, rows, true, z)
+    else {
+      shadow(x, y, w, d, z)
+      box(x, y, z, w, d, 18, '#dd9a52')
+      box(x + w - 16, y + 2, z + 18, 12, 8, 7, '#e46143', '#b23b2b', '#742d2a')
+      line(...pos(x + 2, y + 9, z + 19), ...pos(x + 8, y + 2, z + 19), dark, 2)
+      line(...pos(x + 4, y + 1, z + 19), ...pos(x + 12, y + 4, z + 19), dark, 4)
+      surface(x, y + d, z + 18, 'left', () => {
+        for (let i = 0; i < 2; i++) {
+          rect(2, 2 + i * 7, w - 4, 6, '#a26739')
+          rect(w * .5 - 3, 4 + i * 7, 6, 1.5, '#ffe19e')
+        }
+      })
+    }
+    if (slot === 2) {
+      const h = rack ? 5 + 13 * rows : 32
+      for (const dx of [0, w - 2]) box(x + dx, y, z, 2, 2, h, '#925431')
+      box(x - 2, y - 2, z + h, w + 4, d + 3, 2, '#508379', '#316760', '#254c50')
+      for (let dx = 0; dx < w; dx += 8) box(x + dx, y - 2, z + h + 2, 3, d + 3, .5, '#eac689')
+    }
+  }
   shelves(32, 3, 54, 4, b.shelf > 0)
-  if (b.bench) {
-    box(88, 4, 0, 32, 16, 18, '#c98b4b')
-    box(104, 6, 18, 11, 8, 7, '#ca5540', '#af4334', '#742d2a')
-    line(...pos(90, 13, 19), ...pos(96, 6, 19), dark, 2)
-    line(...pos(92, 5, 19), ...pos(100, 8, 19), dark, 4)
-  } else shelves(88, 3, 31, 3, false)
+  place(1)
+  random = 501
 
   box(122, 3, 0, 31, 18, 51, '#dac9a2', '#d4ad73', '#80593f')
   surface(122, 21, 51, 'left', () => {
@@ -399,8 +450,11 @@ export function drawScene(c, width, height, state, time = 0) {
       y = 87 - 37 * guard++
     }
     if (!idle && task === '种植' && b.garden && gardener < 2) {
-      x = 176
-      y = 50 + 31 * gardener++
+      const slot = layout.indexOf('garden')
+      const [u,v,step] = [[66,45,24],[78,33,22],[176,50,31]][slot]
+      x = u + (slot === 2 ? 0 : step * gardener)
+      y = v + (slot === 2 ? step * gardener : 0)
+      gardener++
     }
     const onBed = idle && b.bed && !i
     if (onBed) {x = 26; y = 90}
@@ -415,12 +469,7 @@ export function drawScene(c, width, height, state, time = 0) {
   }).filter(Boolean)
   const rear = p => p.x < 102 && p.y < 62
   for (const person of people) if (rear(person)) person.paint()
-  if (b.shelf) shelves(47, 62, 52, b.shelf > 1 ? 3 : 2, true)
-  else {
-    shadow(48, 63, 49, 15)
-    box(48, 63, 0, 49, 15, 7, '#a26737')
-    crate(50, 64, 7, 13)
-  }
+  place(0)
 
   function character(x, y, z, id, dir, stride, rest = false, look = '') {
     const player = id === -1
@@ -488,7 +537,7 @@ export function drawScene(c, width, height, state, time = 0) {
     c.restore()
   }
   const walker = 12 * sin(t * .8)
-  if (!state.trip) character(85 + walker, 107, 0, -1, cos(t * .8) < 0 ? -1 : 1, cos(t * .8))
+  if (state.profile && !state.trip) character(85 + walker, 107, 0, -1, cos(t * .8) < 0 ? -1 : 1, cos(t * .8))
   // 收银台、秤、零钱盒、排队标线与门口脚垫。
   shadow(51, 123, 59, 17)
   box(51, 123, 0, 59, 17, 17, '#7c4630', '#9d5736', '#6e392b')
@@ -585,26 +634,58 @@ export function drawScene(c, width, height, state, time = 0) {
     oval(x, y - 22, 10, 4, '#abc5ae')
     rect(x - 5, y - 21, 5, 22, 'rgba(210,245,240,.28)')
   }
-  if (b.garden) {
-    box(188, 36, -11, 27, 67, 9, '#ad794a')
-    box(190, 39, -2, 23, 61, 1, '#53332b')
-    random = 88
-    for (let j = 0; j < 5; j++) for (let i = 0; i < 2; i++) {
-      const [x, y] = pos(195 + i * 12, 44 + j * 12, 0)
-      if (state.crop) foliage(x, y - 3, 3 + Math.min(4, Number(state.crop) || 1))
-      else oval(x, y, 4, 2, '#72402c')
-    }
-  }
-  // 店外散落的瓦砾、停放的助力车和前景电线杆。
+  place(2)
   random = 1762
-  for (let i = 0; i < 26; i++) {
-    const x = 145 + rand() * 85, y = 130 + rand() * 28
-    if (x < 170) continue
-    box(x, y, -11, 3 + rand() * 7, 3 + rand() * 6, 2 + rand() * 6, '#988d76', '#645951', '#4a4644')
+  if (state.coop) {
+    // 旧板材围出的鸡舍。已投喂时两只鸡会低头啄食。
+    shadow(173, 130, 44, 42, -11)
+    box(173, 130, -11, 44, 42, 2, '#a07a42')
+    box(175, 131, -9, 22, 19, 24, '#b79356', '#c88242', '#7b4433')
+    surface(175, 150, 15, 'left', () => {
+      for (let i = 1; i < 22; i += 4) rect(i, 0, .7, 24, '#92522c')
+      rect(5, 8, 12, 16, '#49362d')
+      oval(11, 8, 6, 4, '#49362d')
+    })
+    box(173, 129, 15, 26, 23, 3, '#91482c')
+    for (let i = 0; i < 6; i++) box(174 + 4 * i, 129, 18, 3, 23, 1, '#c87242')
+    const [u,v] = pos(197, 160, -7)
+    oval(u, v, 9, 4, '#63362a')
+    oval(u, v - 1, 8, 3, state.fed ? '#ffc24d' : '#8d6141')
+    for (const dir of [1,-1]) {
+      c.save()
+      c.translate(u - dir * (state.fed ? 11 : 14 + sin(t * 2)), v + dir * 3)
+      c.scale(dir, 1)
+      const color = dir > 0 ? '#fff0b9' : '#ed983a'
+      const bob = state.fed ? (1 + cos(t * 6 + dir)) * 4 : sin(t * 3 + dir)
+      oval(0, 1, 7, 3, 'rgba(45,32,20,.4)')
+      for (const x of [-2,2]) line(x,-4,x,0,'#f4aa29',1.5)
+      path([-4,-6,-10,-13,-9,-6,-3,-4], '#654130')
+      oval(0, -7, 6.5, 5, color)
+      oval(-1, -8, 4.5, 3, 'rgba(126,65,25,.21)')
+      c.translate(4 + bob * .45, -12 + bob)
+      oval(0, -3, 2, 2, '#e73a22')
+      oval(0, 0, 3.5, 3.5, color)
+      oval(1, -.5, .8, .9, dark)
+      path([3,0,6,2,3,2], '#f48527')
+      c.restore()
+    }
+    for (let i = 0; i < 7; i++) {
+      box(174 + i * 7, 172, -11, 2, 2, 9, '#daa35b')
+      box(217, 130 + i * 7, -11, 2, 2, 9, '#daa35b')
+    }
+    box(174, 173, -6, 44, 1, 2, '#e3b271')
+    box(218, 130, -6, 1, 44, 2, '#e3b271')
+  } else {
+    for (let i = 0; i < 26; i++) {
+      const x = 145 + rand() * 85, y = 130 + rand() * 28
+      if (x < 170) continue
+      box(x, y, -11, 3 + rand() * 7, 3 + rand() * 6, 2 + rand() * 6, '#988d76', '#645951', '#4a4644')
+    }
+    foliage(266, 295, 12)
+    foliage(238, 286, 17)
+    foliage(259, 287, 11)
   }
-  foliage(266, 295, 12)
-  foliage(238, 286, 17)
-  foliage(259, 287, 11)
+  random = 3984
   foliage(25, 222, 26)
   foliage(13, 246, 23)
   c.save()

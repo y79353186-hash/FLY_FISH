@@ -1,4 +1,4 @@
-import { buildings, capacity, labels } from './rules.js'
+import { layoutOf, buildings, capacity, labels } from './rules.js'
 
 // 同一街区共用流水号。没有挂单或寻亲行为的旧存档可直接读取。
 export const socialRules = { dailyGifts: 3, lampCost: 6 }
@@ -38,6 +38,65 @@ function match(g, s, t, invitation) {
   }
 }
 
+// 三次相邻街巷的短途接力。只记录已核实的结果，名称、成本和后续资格由规则重建。
+const routes = {
+  alley: { label:'沿巷子探路', cost:{water:1}, result:'沿旧巷走到安置点，发现卸货口被杂物堵住，站里急缺饮水。' },
+  radio: { label:'用对讲机寻路', cost:{power:1}, result:'与安置点核对了门牌和侧门路线。值班台说急救箱见底了。' },
+  carry: { label:'绕路送水', cost:{water:2}, result:'推车绕过围墙，饮水已送到。值班台在街口标出了备用通道。' },
+  clear: { label:'铺板送水', cost:{wood:1, water:1}, result:'木板搭起一条小坡道，水桶顺利送到安置点。' },
+  aid: { label:'送应急药箱', cost:{med:1}, result:'药箱送到安置点，值班台在侧门旁腾出一处临时交接点。' },
+  cloth: { label:'送清洁用品和水', cost:{goods:1, water:1}, result:'安置点收下清洁用品和饮水，留出侧门接收后续物资。' },
+  watch: { label:'设值守岗 · 防护 +1', cost:{wood:2}, result:'街口搭起值守岗，夜巡时能早些发现危险。全街各店防护永久 +1。' },
+  depot: { label:'设补给站 · 赠送 +2', cost:{food:2, goods:1}, result:'街口挂起物资交接簿，补给站开始转送包裹。每店每日赠送上限永久 +2。' }
+}
+const nextChoices = rows => [
+  ['alley','radio'], rows[0]?.choice === 'alley' ? ['carry','clear'] : ['aid','cloth'],
+  ['watch','depot'], []
+][rows.length]
+export const streetWatch = g => g.street?.mission?.[2]?.choice === 'watch'
+const giftLimit = b => socialRules.dailyGifts + (b.mission?.[2]?.choice === 'depot' ? 2 : 0)
+const describe = cost => Object.entries(cost).map(([k,n]) => labels[k] + '×' + n).join(' · ')
+
+function missionView(b, s) {
+  const rows = b.mission ?? []
+  const step = rows.length
+  const prior = step ? routes[rows[step-1].choice].result : '街口传来安置点的求援声，先核实地点和需求。可单店完成，也可与邻店接力。'
+  return {
+    title:['街巷探路','安置点救援','守住通道','街区接力完成'][step],
+    text:prior + (step === 2 ? '街口空地只能选建一处设施。' : ''),
+    step, done:step === 3, mine:rows.filter(r => r.store === s.id).length,
+    options:nextChoices(rows).map(id => ({id,label:routes[id].label,cost:describe(routes[id].cost)}))
+  }
+}
+
+function missionAction(g, b, s, a, log) {
+  const rows = b.mission ?? []
+  requireThat(rows.length === a.step && rows.length < 3, '接力进度已改变，请刷新')
+  requireThat(nextChoices(rows).includes(a.choice), '当前路线没有这项选择')
+  const {cost,result} = routes[a.choice]
+  for (const [key,n] of Object.entries(cost)) {
+    requireThat(Number.isSafeInteger(s.stock[key]) && s.stock[key] >= n, labels[key] + '不足')
+  }
+  for (const [key,n] of Object.entries(cost)) s.stock[key] -= n
+  b.mission = [...rows, {day:g.day,store:s.id,choice:a.choice,cost:{...cost}}]
+  for (const t of g.stores) if (t.profile) {
+    log(g,t,(t === s ? '本店投入' + describe(cost) + '。' : '街区接力传来消息。') + result)
+  }
+}
+
+function checkMission(g, rows) {
+  requireThat(Array.isArray(rows) && rows.length <= 3, '接力进度异常')
+  const past = []
+  for (const r of rows) {
+    requireThat(active(g,r.store) && Number.isSafeInteger(r.day) && r.day >= (past[past.length-1]?.day ?? 0)
+      && r.day <= g.day && nextChoices(past).includes(r.choice), '街区接力来源、时间或前置异常')
+    const cost = routes[r.choice].cost
+    requireThat(r.cost && Object.keys(r.cost).length === Object.keys(cost).length &&
+      Object.entries(cost).every(([k,n]) => r.cost[k] === n), '街区接力投入不符')
+    past.push(r)
+  }
+}
+
 export function neighborhood(g, s) {
   const b = g.street ?? empty()
   const neighbors = g.stores.filter(t => visible(b, s, t)).map(t => {
@@ -49,7 +108,7 @@ export function neighborhood(g, s) {
     const offer = b.offers[t.id]
     const publicLevels = Object.fromEntries(Object.keys(buildings).map(k => [k, t.buildings[k] ?? 0]))
     return {
-      id: t.id, buildings: publicLevels, level: Object.values(publicLevels).reduce((a, v) => a + v, 0),
+      id: t.id, buildings: publicLevels, layout:[...layoutOf(t)], coop:!!t.coop, level: Object.values(publicLevels).reduce((a, v) => a + v, 0),
       residents: t.residents.length, kin, request: invitation?.id ?? null,
       offer: offer && t.stock[offer.give] > 0 && t.stock[offer.want] < capacity(t) ? { ...offer } : null
     }
@@ -57,7 +116,8 @@ export function neighborhood(g, s) {
   return {
     neighbors, blocked: [...(b.blocks[s.id] ?? [])],
     offer: b.offers[s.id] ? { ...b.offers[s.id] } : null,
-    giftsLeft: socialRules.dailyGifts - sentToday(g, b, s),
+    giftsLeft: giftLimit(b) - sentToday(g, b, s),
+    mission: missionView(b, s),
     project: { progress: b.progress, goal: socialRules.lampCost,
       mine: b.contributions[s.id] ?? 0, done: streetLit(g) }
   }
@@ -125,7 +185,9 @@ export function social(g, s, a, log) {
   requireThat(active(g, s.id) && g.stores[s.id] === s, '尚未在街区落脚')
   const b = g.street ?? empty()
   const { type, to, give, want, item } = a
-  if (type === 'offer') {
+  if (type === 'mission') {
+    missionAction(g, b, s, a, log)
+  } else if (type === 'offer') {
     requireThat(isItem(give) && isItem(want) && give !== want, '请选择两种不同的物资')
     requireThat(s.stock[give] > 0 && s.stock[want] < capacity(s), '请确认余量和仓位')
     b.offers[s.id] = { give, want, id: ++b.serial }
@@ -170,7 +232,7 @@ export function social(g, s, a, log) {
         break
       case 'gift': {
         const count = sentToday(g, b, s)
-        requireThat(count < socialRules.dailyGifts, '今天的赠送次数已用完')
+        requireThat(count < giftLimit(b), '今天的赠送次数已用完')
         canSend(s, t, item)
         s.stock[item]--
         t.stock[item]++
@@ -203,6 +265,7 @@ export function social(g, s, a, log) {
 export function checkSocial(g) {
   const b = g.street
   if (b === undefined) return true
+  if (b.mission !== undefined) checkMission(g, b.mission)
   const natural = n => Number.isSafeInteger(n) && n >= 0
   const inPast = day => natural(day) && day <= g.day
   const seen = new Set()
@@ -227,7 +290,7 @@ export function checkSocial(g) {
     requireThat(isItem(give) && isItem(want) && give !== want, '交换单物资异常')
   }
   for (const { count, day } of Object.values(b.gifts)) {
-    requireThat(natural(count) && count <= socialRules.dailyGifts && inPast(day), '赠送频次异常')
+    requireThat(natural(count) && count <= giftLimit(b) && inPast(day), '赠送频次异常')
   }
   for (const [from, list] of Object.entries(b.blocks)) {
     requireThat(new Set(list).size === list.length &&

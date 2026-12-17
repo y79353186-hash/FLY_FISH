@@ -21,6 +21,14 @@ export const places={
 export const recipes={
  sow:['播种',{seed:1,water:1},'garden'],cook:['炖杂粮粥',{food:1,fuel:1,water:1},'kitchen'],
  recycle:['拆解旧物',{goods:1},'bench'],charge:['应急发电',{fuel:1},null],
+ coop:['修建鸡舍',{wood:3,goods:2},null],feed:['喂鸡',{seed:1,water:1},null],
  aid:['照护居民',{med:1},null],brace:['布置沙袋',{goods:1},null]
 }
 export const brief=stock=>Object.entries(stock).map(([k,v])=>labels[k]+'×'+v).join(' · ')
+export const defaultLayout=['shelf','bench','garden']
+export const layoutOf=s=>s.layout?.length===3&&defaultLayout.every(k=>s.layout.includes(k))?s.layout:defaultLayout
+export const recipeResult=(s,k)=>({
+  coop:'向农户换两只母鸡并搭窝',feed:'今晚收蛋，食物 +3',sow:'成熟后食物 +'+(5+s.buildings.garden*3),
+  cook:'产出食物 '+(4+s.buildings.kitchen),recycle:'建材 +'+(1+s.buildings.bench),
+  charge:'电力 +4',aid:'照护患病居民，恢复体力',brace:'今晚防护 +3'
+})[k]

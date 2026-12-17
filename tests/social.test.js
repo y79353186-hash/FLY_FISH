@@ -127,7 +127,7 @@ test('匿名视图、举报去重、屏蔽双向生效并撤销寻亲邀请', ()
   act(b, 'report', {to: a.id, text: '私密内容'})
   reject(b, 'report', {to: a.id}, /待处理/)
   assert.equal(JSON.stringify(g.street).includes('私密内容'), false)
-  assert.deepEqual(Object.keys(view(c).neighbors[0]).sort(), ['buildings', 'id', 'kin', 'level', 'offer', 'request', 'residents'])
+  assert.deepEqual(Object.keys(view(c).neighbors[0]).sort(), ['buildings', 'coop', 'id', 'kin', 'layout', 'level', 'offer', 'request', 'residents'])
   view(c).neighbors[0].buildings.shelf = 100
   assert.equal(a.buildings.shelf, 1)
   assert.equal(view(c).neighbors[0].kin, null)

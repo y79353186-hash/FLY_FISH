@@ -2,7 +2,7 @@ import {drawScene} from './scene.js'
 import {avatar} from './avatar.js'
 import {icon} from './icons.js'
 import {session} from './session.js'
-import {labels,choices,buildings,tasks,places,recipes,brief,capacity} from './rules.js'
+import {labels,choices,buildings,tasks,places,recipes,brief,capacity,recipeResult} from './rules.js'
 
 const $=q=>document.querySelector(q)
 const entries=Object.entries
@@ -130,7 +130,7 @@ function people(){
   sheet('居民 · '+s.residents.length+' / '+(2+s.buildings.bed*2)+' 床位',s.residents.map(p=>'<div class="box"><div class="row">'+avatar(p)+'<div><b>'+p.name+' · '+p.job+'</b>'+tip(p.trait+' / '+p.age+' 岁 / '+p.skill+' / '+(p.sick?'生病':'健康'))+'</div></div>'+
     tip('信任 '+p.trust+'　心情 '+p.mood+'　疲劳 '+p.fatigue+'　经验 '+p.experience)+
     '<p>心愿 · '+p.wish+'</p><div class="buttons">'+select('task'+p.id,tasks,p.task)+btn('task:'+p.id,'安排')+btn('talk:'+p.id,'谈心','primary')+'</div>'+
-    '<details><summary>共同记忆</summary>'+[...p.memories].reverse().map(t=>tip(esc(t))).join('')+'</details></div>').join('')+
+    '<details><summary>个人档案与记忆</summary>'+p.bio.map(t=>tip(esc(t))).join('')+'<hr>'+[...p.memories].reverse().map(t=>tip(esc(t))).join('')+'</details></div>').join('')+
     tip('居民会根据经历和身体情况自主决定是否工作。门前收留来客后，可以在这里分工和谈心。'))
 }
 function explore(){
@@ -139,16 +139,20 @@ function explore(){
     '<div class="grid">'+entries(places).map(([k,[name,a,b]])=>btn('explore:'+k,icon(a)+name+'<small>'+labels[a]+'、'+labels[b]+' · 余 '+state.places[k]+'</small>','map',!state.places[k])).join('')+'</div>')
 }
 function build(){
-  sheet('修建与升级',tip('现有建材 '+state.stock.wood+'　·　每次施工耗时两小时')+entries(buildings).map(([k,[name,cost,effect]])=>{
+  sheet('修建与升级',btn('layout','调整设施位置','wide')+tip('现有建材 '+state.stock.wood+'　·　每次施工耗时两小时')+entries(buildings).map(([k,[name,cost,effect]])=>{
     const n=state.buildings[k],wood=(n+1)*cost
     return '<div class="box spread"><div><b>'+name+' · '+n+' 级</b>'+tip(effect)+'</div>'+btn('build:'+k,n===2?'已满级':(n?'升级':'修建')+' · '+wood+' 建材',n===2?'':'primary',n===2||state.stock.wood<wood)+'</div>'
   }).join(''))
+}
+function layout(){
+  const names=['店内中央','后墙','门外右侧']
+  sheet('调整设施位置',state.layout.map((k,i)=>'<div class="box"><h3>'+names[i]+' · '+buildings[k][0]+'</h3><div class="buttons">'+names.map((n,j)=>i===j?'':btn('move:'+i+':'+j,'与'+n+'对调')).join('')+'</div></div>').join('')+tip('调整预留位置也耗时两小时。未修设施会在修好后出现。'))
 }
 function stock(){
   const s=state
   sheet('仓储与生产',tip('每类上限 '+capacity(s)+'　·　'+(s.crop?'菜苗生长中 '+s.crop+'/4':'菜园未播种'))+
     '<div class="grid">'+entries(labels).map(([k,n])=>'<div class="row">'+icon(k)+n+' <b>'+s.stock[k]+'</b></div>').join('')+'</div>'+
-    entries(recipes).map(([k,[n,cost,f]])=>'<div class="box spread"><div><b>'+n+'</b>'+tip(brief(cost))+'</div>'+
+    entries(recipes).map(([k,[n,cost,f]])=>'<div class="box spread"><div><b>'+n+'</b>'+tip(brief(cost))+tip(recipeResult(s,k))+'</div>'+
       btn('craft:'+k,f&&!s.buildings[f]?'需要'+buildings[f][0]:'开始','primary',!!f&&!s.buildings[f])+'</div>').join(''))
 }
 function night(){
@@ -181,12 +185,12 @@ function visit(id){
     tip('按公开设施绘制，人物与存量未公开。')+btn('social','返回街区'))
   const ctx=$('#visit').getContext('2d')
   ctx.scale(1.8,1.8)
-  drawScene(ctx,390,370,{buildings:n.buildings,weather:state.weather,hour:state.hour},0)
+  drawScene(ctx,390,370,{buildings:n.buildings,layout:n.layout,coop:n.coop,weather:state.weather,hour:state.hour},0)
 }
 function settings(){
   sheet('设置与存档','<div class="row">'+avatar(state.profile)+'<b>'+esc(state.profile.nickname)+'</b>'+btn('edit','修改资料','plain')+'</div>'+
     btn('sound','提示音 · '+(sound?'开':'关'))+btn('motion','减弱动效 · '+(reduced?'开':'关'))+
-    tip('每次操作由街区服务器自动保存。本机浏览器保留匿名凭证，清除站点数据会失去访问权。')+btn('reload','同步最新存档','primary'))
+    tip(api.standalone?'本机单机存档，不连接其他玩家。移动文件或清除浏览器数据可能丢失进度。':'每次操作由街区服务器自动保存。本机浏览器保留匿名凭证，清除站点数据会失去访问权。')+btn('reload',api.standalone?'读取本机存档':'同步最新存档','primary'))
 }
 function retry(){
   sheet('街区连接中断',tip('请检查网络。未确认的行动会使用原编号重试，避免重复扣发。')+btn('retry','重新连接','primary'))
@@ -215,10 +219,11 @@ async function sync(command,after){
   if(after&&!state.trip)after()
   if(command && prev!==undefined){
     if(state.day>prev)say('新的一天 · '+state.weather+'。'+state.log.at(-1).text)
+    else if(command.type==='profile')say('资料已更新')
     else if(!state.trip&&!state.story)say(state.log.at(-1).text)
   }
 }
-const menus={people,map:explore,build,stock,night,log:journal,social,settings}
+const menus={layout,people,map:explore,build,stock,night,log:journal,social,settings}
 document.addEventListener('input',e=>{
   const k=e.target.id
   if(screen==='角色设定' && (k==='nickname'||Object.hasOwn(choices,k))){
@@ -260,6 +265,7 @@ document.addEventListener('click',e=>{
     case 'talk':return sync({type,person:arg})
     case 'choose':return sync({type,index:+arg})
     case 'explore':return sync({type,place:arg,person:$('#scout').value||null})
+    case 'move':return sync({type:'layout',i:+arg,j:+extra})
     case 'build':return sync({type,building:arg})
     case 'craft':return sync({type,recipe:arg})
     case 'offer':return sync({type,give:$('#give').value,want:$('#want').value},social)

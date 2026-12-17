@@ -345,3 +345,30 @@ test('回归 • 四点疲劳尺度下自主居民仍能触发午休、润喉与
   }
   assert.deepEqual([...tired], [])
 })
+
+test('养殖和布局 • 验证喂养成本、隔夜取蛋、改建顺序和对外参观字段',()=>{
+  const g=setup(2030),s=g.stores[0]
+  join(g,{nickname:'邻里'})
+  reject(g,{type:'craft',recipe:'feed'},/鸡舍/)
+  play(g,'craft',{recipe:'coop'})
+  assert.equal(s.stock.wood,2)
+  assert.equal(s.stock.goods,2)
+  reject(g,{type:'craft',recipe:'coop'},/鸡舍/)
+  play(g,'craft',{recipe:'feed'})
+  reject(g,{type:'craft',recipe:'feed'},/已喂/)
+  assert.equal(s.stock.seed,1)
+  play(g,'rest')
+  assert.equal(s.stock.food,12)
+  assert.equal(s.fed,false)
+  reject(g,{type:'layout',i:0,j:3},/位置/)
+  play(g,'layout',{i:0,j:2})
+  const publicInfo=view(g,1).social.neighbors[0]
+  assert.deepEqual(publicInfo.layout,['garden','bench','shelf'])
+  assert.equal(publicInfo.coop,true)
+  assert.equal(publicInfo.stock,undefined)
+  publicInfo.layout[0]='private'
+  assert.equal(s.layout[0],'garden')
+  s.layout[0]='secret'
+  assert.equal(JSON.stringify(view(g,1)).includes('secret'),false)
+  assert.throws(()=>validate(g),/布局/)
+})
