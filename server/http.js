@@ -18,7 +18,7 @@ async function serve(res, path) {
   if (path === '/') path = '/index.html'
   const type = mime[extname(path)]
   if (!type || !/^\/(?:[\w-]+\/)*[\w-]+\.[a-z0-9]+$/.test(path)) throw new Rejection(404, '文件不存在')
-  const file = path === '/rules.js' ? fileURLToPath(new URL('../core/rules.js', import.meta.url)) : staticRoot + path.slice(1)
+  const file = ['/rules.js', '/config.js'].includes(path) ? fileURLToPath(new URL('../core' + path, import.meta.url)) : staticRoot + path.slice(1)
   if (await realpath(file).catch(() => null) !== file) throw new Rejection(404, '文件不存在')
   const bytes = await readFile(file)
   res.writeHead(200, { 'Content-Type': type }).end(bytes)

@@ -6,3 +6,11 @@ action 为 {type,...参数}：
 - explore {place:地点key,person:居民id或null自行} 耗水1，期间仅可 deeper 或 return，深度至多3，return 取回物资
 - build {building:key} 建材成本 buildings[key][1]×(现等级+1)，最高2；craft {recipe:key}；rest 结算当日
 - profile {profile:{nickname,hair,skin,outfit}}。邻里命令见 SOCIAL.md
+
+布局和成长扩展使用以下字段。
+
+- `state.layout` 的三项分别位于店内中央、后墙和门外右侧。`{type:'layout',i:0,j:2}` 对调两个位置，设施尚未建成时移动预留位置。
+- `state.coop`、`state.fed` 表示鸡舍与当日喂养。指令为 `{type:'craft',recipe:'coop'}` 与 `{type:'craft',recipe:'feed'}`。未喂养没有产出，不扣额外饲料。
+- `state.milestones` 列出本店成长足迹。`state.places` 只列已开放区域，六处起始点和四处扩展点的名称见 `core/rules.js`。每店有各自划定的搜集区，区号、地点、发现者与时间写入拾遗记录。每区余量为可搜索次数，具体物资在首次搜索该处时由服务端随机流结算。出行期间置于在途背包，回店才可动用。
+- `residents[].bio` 以信任和共同生活信息揭示外观、部分履历与关系。店志默认返回最近 100 条，个人记忆返回最近 12 条，完整历史仍在持久层。
+- 服务器动作结果是提交后的可见状态，失败时不提交世界副本。直接调用规则的工具应在副本内执行并校验后替换原件。所有联机操作均使用请求键，不能向服务器传送整份存档。

@@ -1,3 +1,4 @@
+import {tuning} from './config.js'
 import {milestones,progress} from './progress.js'
 import {neighborsDay,bond} from './community.js'
 import {checkBoard} from './board.js'
@@ -32,12 +33,12 @@ function identity(input,base={}){
 export function newGame(seed=20301201){
   const g=createWorld(seed)
   g.schema=1
-  g.hour=8
+  g.hour=tuning.dayStart
   for(const s of g.stores){
     Object.assign(s,{profile:null,buildings:Object.fromEntries(keys(buildings).map(k=>[k,0])),
-      stock:{food:10,water:12,power:4,med:2,fuel:3,goods:4,wood:5,seed:2},
+      stock:{...tuning.startStock},
       residents:[],visitor:null,trip:null,story:null,log:[],crop:0,danger:2,brace:0,
-      places:Object.fromEntries(keys(places).map(k=>[k,12])),
+      places:Object.fromEntries(keys(places).map(k=>[k,tuning.searchAreas])),
       goals:{admit:false,explore:false,exchange:false,build:false},album:[],active:false,
       layout:[...defaultLayout],wear:0,coop:false,fed:false})
   }
@@ -119,7 +120,7 @@ const finds={
 function search(g,s){
   const t=s.trip
   const [name,a,b]=destinations[t.place]
-  ensure(s.places[t.place]>0 && t.depth<3,'这一带已搜遍，请撤回')
+  ensure(s.places[t.place]>0 && t.depth<tuning.depth,'这一带已搜遍，请撤回')
   const p=who(g,t.person)
   if(p && t.depth>0)ensure(p.risk+.07*p.trust>=.32 && p.fatigue<4,'同行者想先回店休整')
   s.places[t.place]--
@@ -132,7 +133,7 @@ function search(g,s){
     t.text+='楼道有松动的碎砖，绕路时散落了一份物资。'
     t.loot[found]--
     if(p)p.fatigue+=1
-  }else if((t.depth===3 || rand(g)<.28) && !s.album.some(e=>e.place===t.place)){
+  }else if((t.depth===tuning.depth || rand(g)<.28) && !s.album.some(e=>e.place===t.place)){
     const [title,text]=finds[t.place]
     s.album.push({title,text,place:t.place,day:g.day,source:t.place+'-'+s.id,foundBy:p?.id??'owner-'+s.id})
     t.text+=text
@@ -191,10 +192,10 @@ function craft(g,s,key){
 }
 
 function night(g){
-  g.hour=22
+  g.hour=tuning.dayEnd
   for(const store of g.stores)if(store.active){
     if(store.fed){
-      const eggs=Math.min(3,capacity(store)-store.stock.food)
+      const eggs=Math.min(tuning.eggYield,capacity(store)-store.stock.food)
       store.stock.food+=eggs
       store.fed=false
       log(g,store,'捡回鸡蛋，入库食物×'+eggs+'。')
@@ -205,7 +206,7 @@ function night(g){
   }
   neighborsDay(g)
   advance(g)
-  g.hour=8
+  g.hour=tuning.dayStart
   for(const store of g.stores)store.danger=(g.weather==='大风'?4:1)+Math.floor(rand(g)*3)
 }
 export function act(g,id,a){
@@ -213,7 +214,7 @@ export function act(g,id,a){
   ensure(s?.profile && a && typeof a.type==='string','无效操作')
   if(s.trip)ensure(['deeper','return'].includes(a.type),'请先完成探索')
   const p=who(g,a.person)
-  let hours=2
+  let hours=tuning.hoursPerAction
   switch(a.type){
     case 'profile':{
       const {nickname,hair,skin,outfit}=identity({...s.profile,...a.profile})
@@ -272,7 +273,7 @@ export function act(g,id,a){
   if(!s.trip)progress(g,s,log)
   s.active=true
   g.hour+=hours
-  if(g.hour>=22)night(g)
+  if(g.hour>=tuning.dayEnd)night(g)
 }
 export function view(g,id){
   const s=g.stores[id]
@@ -298,16 +299,19 @@ export function view(g,id){
 }
 export function validate(g){
   check(g)
-  ensure(g.schema===1 && g.stores.length===10 && g.people.length===100 && Number.isInteger(g.hour)&&g.hour>=8&&g.hour<22,'世界版本或时钟错误')
+  ensure(g.schema===1 && g.stores.length===10 && g.people.length===100 && Number.isInteger(g.hour)&&g.hour>=tuning.dayStart&&g.hour<tuning.dayEnd,'世界版本或时钟错误')
   const located=new Set()
   for(const s of g.stores){
     if(s.profile)identity(s.profile)
+    ensure(keys(s.stock).length===resources.length,'未知库存')
+    ensure(Number.isInteger(s.wear)&&s.wear>=0,'磨损记录异常')
+    ensure(s.log.every(e=>Number.isInteger(e.day)&&e.day>=0&&e.day<=g.day&&Number.isInteger(e.hour)&&e.hour>=tuning.dayStart&&e.hour<=tuning.dayEnd&&typeof e.text==='string'),'店志时间错误')
     ensure(Array.isArray(s.layout)&&[3,10].includes(s.layout.length)&&defaultLayout.every(k=>s.layout.includes(k)),'设施布局非法')
     ensure([s.coop,s.fed].every(v=>v===undefined||typeof v==='boolean') && (!s.fed||s.coop),'养殖状态异常')
     for(const k of keys(buildings))ensure([0,1,2].includes(s.buildings[k]),'设施等级错误')
     for(const k of resources)ensure(s.stock[k]>=0&&s.stock[k]<=capacity(s),'库存越界')
-    for(const k of keys(places))ensure(Number.isInteger(s.places[k])&&s.places[k]>=0&&s.places[k]<=12,'探索余量错误')
-    for(const [k,n] of Object.entries(s.places))ensure(known(destinations,k)&&Number.isSafeInteger(n)&&n>=0&&n<=(known(outposts,k)?6:12),'区域记录异常')
+    for(const k of keys(places))ensure(Number.isInteger(s.places[k])&&s.places[k]>=0&&s.places[k]<=tuning.searchAreas,'探索余量错误')
+    for(const [k,n] of Object.entries(s.places))ensure(known(destinations,k)&&Number.isSafeInteger(n)&&n>=0&&n<=(known(outposts,k)?tuning.extraAreas:tuning.searchAreas),'区域记录异常')
     ensure(new Set(s.album.map(item=>item.place)).size===s.album.length,'重复拾遗')
     for(const item of s.album){
       ensure(known(destinations,item.place)&&s.places[item.place]!==undefined&&item.day>=0&&item.day<=g.day,'拾遗时序或地点异常')
@@ -321,11 +325,12 @@ export function validate(g){
     }
     for(const plan of [s.trip,s.story])if(plan?.person)ensure(s.residents.includes(plan.person),'参与者已离开')
     if(s.trip){
-      ensure(known(destinations,s.trip.place)&&[1,2,3].includes(s.trip.depth),'探索位置错误')
+      ensure(known(destinations,s.trip.place)&&Number.isInteger(s.trip.depth)&&s.trip.depth>=1&&s.trip.depth<=tuning.depth,'探索位置错误')
       for(const [k,n] of Object.entries(s.trip.loot))ensure(known(labels,k)&&Number.isSafeInteger(n)&&n>=0,'携带物资异常')
     }
   }
   for(const p of g.people){
+    ensure(tasks.includes(p.task)&&Number.isFinite(p.risk)&&Number.isSafeInteger(p.fatigue)&&p.fatigue>=0&&p.mood>=0&&p.mood<=100,'人物状态异常')
     for(const n of Object.values(p.wallet))ensure(Number.isSafeInteger(n)&&n>=0,'访客物资错误')
     if(p.partner)ensure(p.partner!==p.id && who(g,p.partner)?.partner===p.id && !p.family.includes(p.partner) && p.age>=18,'伴侣关系错误')
   }

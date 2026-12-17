@@ -1,3 +1,4 @@
+import {tuning} from './config.js'
 // 临时平衡参数，均由服务器读取。客户端仅用于解释成本。
 export const choices={
  gender:['不指定','女','男'],age:['不指定','少年','青年','中年','长者'],
@@ -11,9 +12,9 @@ export const buildings={
  garden:['菜园',3,'播种后每日生长'],gate:['卷闸门',3,'每级增加两点防护'],
  filter:['净水器',4,'每日耗电制水'],solar:['光伏板',5,'白天蓄电，阴天减产'],
  bench:['工作台',4,'回收旧物制建材'],warehouse:['仓库',4,'各类容量增加 20'],
- kitchen:['厨房',4,'用燃料加工存粮'],clinic:['医务室',5,'降低照护消耗']
+ kitchen:['厨房',4,'用燃料加工存粮'],clinic:['医务室',5,'患病居民休息后康复']
 }
-export const capacity=s=>30+s.buildings.warehouse*20
+export const capacity=s=>tuning.storage+s.buildings.warehouse*tuning.warehouseBonus
 export const places={
  market:['菜市场','food','seed'],school:['小学','goods','water'],clinic:['社区医院','med','water'],
  mall:['百货商场','goods','wood'],metro:['地铁站','power','fuel'],home:['居民楼','wood','food']
@@ -28,7 +29,7 @@ export const brief=stock=>Object.entries(stock).map(([k,v])=>labels[k]+'×'+v).j
 export const defaultLayout=['shelf','bench','garden']
 export const layoutOf=s=>s.layout?.length===3&&defaultLayout.every(k=>s.layout.includes(k))?s.layout:defaultLayout
 export const recipeResult=(s,k)=>({
-  coop:'向农户换两只母鸡并搭窝',feed:'今晚收蛋，食物 +3',sow:'成熟后食物 +'+(5+s.buildings.garden*3),
+  coop:'向农户换两只母鸡并搭窝',feed:'今晚收蛋，食物 +'+tuning.eggYield,sow:'成熟后食物 +'+(5+s.buildings.garden*3),
   cook:'产出食物 '+(4+s.buildings.kitchen),recycle:'建材 +'+(1+s.buildings.bench),
   charge:'电力 +4',aid:'照护患病居民，恢复体力',brace:'今晚防护 +3'
 })[k]

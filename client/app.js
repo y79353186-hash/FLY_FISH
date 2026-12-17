@@ -7,9 +7,18 @@ import {labels,choices,buildings,tasks,destinations as places,recipes,brief,capa
 const $=q=>document.querySelector(q)
 const entries=Object.entries
 const dialog=$('dialog'),toast=$('#toast'),canvas=$('canvas')
-const api=session()
+let api
+try{
+  api=session()
+  // 先确认本机能持久化，再允许创建匿名存档。
+  localStorage.setItem('changming-probe','1')
+  localStorage.removeItem('changming-probe')
+}catch{
+  $('#desk').textContent='本机存储不可用或凭证损坏。请保留原有数据，使用允许站点存储的浏览器重试。'
+  throw Error('无法访问角色存档')
+}
 const initial=()=>({nickname:'小满',...Object.fromEntries(entries(choices).map(([k,v])=>[k,v[0]]))})
-let draft=initial(),state,screen='',busy=false,error=false,timer,visiting
+let draft=initial(),state,screen='',busy=false,error=false,timer
 let reduced=localStorage.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches
 let sound=localStorage.sound!=='off',audio
 const fields={gender:'角色性别',age:'角色年龄段',hair:'发型',skin:'肤色',outfit:'外套',background:'背景',interest:'特点'}
@@ -42,7 +51,7 @@ function paint(time=0){
   }
   const c=canvas.getContext('2d')
   c.setTransform(dpr,0,0,dpr,0,0)
-  drawScene(c,w,h,visiting||state||{profile:draft,hour:17,weather:'晴',stock:{power:1}},reduced?0:time)
+  drawScene(c,w,h,state||{profile:draft,hour:17,weather:'晴',stock:{power:1}},reduced?0:time)
 }
 new ResizeObserver(()=>paint()).observe(canvas)
 let last=0
@@ -104,13 +113,12 @@ function sheet(title,body){
 }
 function close(){
   screen=''
-  visiting=null
   dialog.close()
   toast.textContent=''
   paint()
 }
-dialog.addEventListener('cancel',e=>{e.preventDefault();close()})
-dialog.addEventListener('click',e=>{if(e.target===dialog && e.clientY<dialog.getBoundingClientRect().top)close()})
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(!error||state)close()})
+dialog.addEventListener('click',e=>{if((!error||state)&&e.target===dialog && e.clientY<dialog.getBoundingClientRect().top)close()})
 function edit(){
   const list=state?['hair','skin','outfit']:Object.keys(fields)
   sheet('角色设定','<div class="row"><div id="preview">'+avatar(draft)+'</div><label class="field">昵称<input id="nickname" maxlength="10" value="'+esc(draft.nickname)+'" autocomplete="off"></label>'+
@@ -213,6 +221,9 @@ async function sync(command,after){
       close()
       await sync()
       say('街区已更新，请重新选择。')
+    }else if(!state&&api.active&&e.status&&!api.pending){
+      error=true
+      sheet('存档无法读取',tip('已保留原有数据。'+esc(e.message))+btn('retry','再次读取','primary'))
     }else if(!e.status||api.pending){
       error=true;retry()
     }else say(e.message)
@@ -240,7 +251,7 @@ document.addEventListener('click',e=>{
   const node=e.target.closest('[data-do]')
   if(!node||busy)return
   const [type,arg,extra]=node.dataset.do.split(':')
-  if(type==='close')return close()
+  if(type==='close')return error&&!state?undefined:close()
   if(type==='retry')return sync()
   if(error)return retry()
   chime()
