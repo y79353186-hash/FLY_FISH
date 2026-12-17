@@ -1,0 +1,1536 @@
+[
+ {
+  "seed": 91,
+  "marks": [
+   {
+    "title": "开门营业",
+    "day": 1,
+    "move": 7
+   },
+   {
+    "title": "生存据点",
+    "day": 2,
+    "move": 22
+   },
+   {
+    "title": "自给基地",
+    "day": 6,
+    "move": 46
+   },
+   {
+    "title": "街坊社区",
+    "day": 7,
+    "move": 63
+   },
+   {
+    "title": "居民街区",
+    "day": 8,
+    "move": 67
+   }
+  ],
+  "day": 8,
+  "moves": 67,
+  "places": [
+   "market",
+   "school",
+   "clinic",
+   "mall",
+   "metro",
+   "home",
+   "depot",
+   "garage",
+   "library",
+   "greenhouse"
+  ],
+  "stock": {
+   "food": 24,
+   "water": 23,
+   "power": 6,
+   "med": 7,
+   "fuel": 7,
+   "goods": 0,
+   "wood": 3,
+   "seed": 5
+  },
+  "route": [
+   {
+    "type": "admit"
+   },
+   {
+    "type": "exchange"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bench"
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "mission",
+    "step": 0,
+    "choice": "radio"
+   },
+   {
+    "type": "mission",
+    "step": 1,
+    "choice": "aid"
+   },
+   {
+    "type": "mission",
+    "step": 2,
+    "choice": "watch"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "explore",
+    "place": "metro"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bed"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "gate"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "garden"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "solar"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "filter"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "kitchen"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "warehouse"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "build",
+    "building": "shelf"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "clinic"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "admit"
+   }
+  ]
+ },
+ {
+  "seed": 2030,
+  "marks": [
+   {
+    "title": "开门营业",
+    "day": 1,
+    "move": 7
+   },
+   {
+    "title": "生存据点",
+    "day": 2,
+    "move": 23
+   },
+   {
+    "title": "自给基地",
+    "day": 6,
+    "move": 49
+   },
+   {
+    "title": "街坊社区",
+    "day": 7,
+    "move": 60
+   },
+   {
+    "title": "居民街区",
+    "day": 8,
+    "move": 71
+   }
+  ],
+  "day": 8,
+  "moves": 71,
+  "places": [
+   "market",
+   "school",
+   "clinic",
+   "mall",
+   "metro",
+   "home",
+   "depot",
+   "garage",
+   "library",
+   "greenhouse"
+  ],
+  "stock": {
+   "food": 18,
+   "water": 15,
+   "power": 9,
+   "med": 0,
+   "fuel": 10,
+   "goods": 0,
+   "wood": 7,
+   "seed": 6
+  },
+  "route": [
+   {
+    "type": "admit"
+   },
+   {
+    "type": "exchange"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bench"
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "mission",
+    "step": 0,
+    "choice": "radio"
+   },
+   {
+    "type": "mission",
+    "step": 1,
+    "choice": "aid"
+   },
+   {
+    "type": "mission",
+    "step": 2,
+    "choice": "watch"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "explore",
+    "place": "metro"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "bed"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "gate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "garden"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "solar"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "build",
+    "building": "filter"
+   },
+   {
+    "type": "build",
+    "building": "kitchen"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "warehouse"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "shelf"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "clinic"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "admit"
+   }
+  ]
+ },
+ {
+  "seed": 20261217,
+  "marks": [
+   {
+    "title": "开门营业",
+    "day": 1,
+    "move": 7
+   },
+   {
+    "title": "生存据点",
+    "day": 3,
+    "move": 27
+   },
+   {
+    "title": "自给基地",
+    "day": 8,
+    "move": 62
+   },
+   {
+    "title": "街坊社区",
+    "day": 8,
+    "move": 64
+   },
+   {
+    "title": "居民街区",
+    "day": 9,
+    "move": 75
+   }
+  ],
+  "day": 9,
+  "moves": 75,
+  "places": [
+   "market",
+   "school",
+   "clinic",
+   "mall",
+   "metro",
+   "home",
+   "depot",
+   "garage",
+   "library",
+   "greenhouse"
+  ],
+  "stock": {
+   "food": 25,
+   "water": 14,
+   "power": 2,
+   "med": 0,
+   "fuel": 10,
+   "goods": 2,
+   "wood": 9,
+   "seed": 5
+  },
+  "route": [
+   {
+    "type": "admit"
+   },
+   {
+    "type": "exchange"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bench"
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "mission",
+    "step": 0,
+    "choice": "radio"
+   },
+   {
+    "type": "mission",
+    "step": 1,
+    "choice": "aid"
+   },
+   {
+    "type": "mission",
+    "step": 2,
+    "choice": "watch"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "explore",
+    "place": "metro"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "bed"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "gate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "garden"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "solar"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "filter"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "kitchen"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "warehouse"
+   },
+   {
+    "type": "build",
+    "building": "shelf"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "build",
+    "building": "clinic"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "admit"
+   }
+  ]
+ },
+ {
+  "seed": 8723,
+  "marks": [
+   {
+    "title": "开门营业",
+    "day": 1,
+    "move": 7
+   },
+   {
+    "title": "生存据点",
+    "day": 2,
+    "move": 21
+   },
+   {
+    "title": "自给基地",
+    "day": 6,
+    "move": 51
+   },
+   {
+    "title": "街坊社区",
+    "day": 8,
+    "move": 67
+   },
+   {
+    "title": "居民街区",
+    "day": 8,
+    "move": 69
+   }
+  ],
+  "day": 8,
+  "moves": 69,
+  "places": [
+   "market",
+   "school",
+   "clinic",
+   "mall",
+   "metro",
+   "home",
+   "depot",
+   "garage",
+   "library",
+   "greenhouse"
+  ],
+  "stock": {
+   "food": 14,
+   "water": 11,
+   "power": 10,
+   "med": 5,
+   "fuel": 10,
+   "goods": 0,
+   "wood": 0,
+   "seed": 6
+  },
+  "route": [
+   {
+    "type": "admit"
+   },
+   {
+    "type": "exchange"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bench"
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "mission",
+    "step": 0,
+    "choice": "radio"
+   },
+   {
+    "type": "mission",
+    "step": 1,
+    "choice": "aid"
+   },
+   {
+    "type": "mission",
+    "step": 2,
+    "choice": "watch"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "explore",
+    "place": "metro"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bed"
+   },
+   {
+    "type": "build",
+    "building": "gate"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "garden"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "solar"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "filter"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "kitchen"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "warehouse"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "shelf"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "clinic"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "admit"
+   }
+  ]
+ },
+ {
+  "seed": 987654321,
+  "marks": [
+   {
+    "title": "开门营业",
+    "day": 1,
+    "move": 7
+   },
+   {
+    "title": "生存据点",
+    "day": 3,
+    "move": 29
+   },
+   {
+    "title": "自给基地",
+    "day": 6,
+    "move": 51
+   },
+   {
+    "title": "街坊社区",
+    "day": 7,
+    "move": 64
+   },
+   {
+    "title": "居民街区",
+    "day": 8,
+    "move": 67
+   }
+  ],
+  "day": 8,
+  "moves": 67,
+  "places": [
+   "market",
+   "school",
+   "clinic",
+   "mall",
+   "metro",
+   "home",
+   "depot",
+   "garage",
+   "library",
+   "greenhouse"
+  ],
+  "stock": {
+   "food": 29,
+   "water": 13,
+   "power": 6,
+   "med": 1,
+   "fuel": 14,
+   "goods": 0,
+   "wood": 3,
+   "seed": 0
+  },
+  "route": [
+   {
+    "type": "admit"
+   },
+   {
+    "type": "exchange"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "bench"
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "talk",
+    "person": "p0"
+   },
+   {
+    "type": "choose",
+    "index": 1
+   },
+   {
+    "type": "mission",
+    "step": 0,
+    "choice": "radio"
+   },
+   {
+    "type": "mission",
+    "step": 1,
+    "choice": "aid"
+   },
+   {
+    "type": "mission",
+    "step": 2,
+    "choice": "watch"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "explore",
+    "place": "metro"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "bed"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "gate"
+   },
+   {
+    "type": "build",
+    "building": "garden"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "solar"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "donate"
+   },
+   {
+    "type": "explore",
+    "place": "home"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "build",
+    "building": "filter"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "kitchen"
+   },
+   {
+    "type": "craft",
+    "recipe": "sow"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "warehouse"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "shelf"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "explore",
+    "place": "mall"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "deeper"
+   },
+   {
+    "type": "return"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "build",
+    "building": "clinic"
+   },
+   {
+    "type": "craft",
+    "recipe": "recycle"
+   },
+   {
+    "type": "admit"
+   },
+   {
+    "type": "admit"
+   }
+  ]
+ }
+]

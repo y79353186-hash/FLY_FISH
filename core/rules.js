@@ -32,3 +32,8 @@ export const recipeResult=(s,k)=>({
   cook:'产出食物 '+(4+s.buildings.kitchen),recycle:'建材 +'+(1+s.buildings.bench),
   charge:'电力 +4',aid:'照护患病居民，恢复体力',brace:'今晚防护 +3'
 })[k]
+export const outposts={
+ garage:['公交停车场','fuel','power'], depot:['街道物资站','goods','med'],
+ library:['街道档案室','wood','goods'], greenhouse:['屋顶温室','seed','food']
+}
+export const destinations={...places,...outposts}

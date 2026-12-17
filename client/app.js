@@ -2,7 +2,7 @@ import {drawScene} from './scene.js'
 import {avatar} from './avatar.js'
 import {icon} from './icons.js'
 import {session} from './session.js'
-import {labels,choices,buildings,tasks,places,recipes,brief,capacity,recipeResult} from './rules.js'
+import {labels,choices,buildings,tasks,destinations as places,recipes,brief,capacity,recipeResult} from './rules.js'
 
 const $=q=>document.querySelector(q)
 const entries=Object.entries
@@ -121,6 +121,7 @@ function edit(){
 function journal(){
   const names={admit:'收留',exchange:'交换',explore:'探索',build:'修建'}
   sheet('店铺手记', '<div class="spread">'+entries(state.goals).map(([k,v])=>tag((v?'✓ ':'○ ')+names[k])).join('')+'</div>'+
+    '<details><summary>成长足迹 · '+state.milestones.filter(m=>m.done).length+'/5</summary>'+state.milestones.map(m=>'<b>'+(m.done?'✓ ':'○ ')+m.title+'</b>'+tip(m.goal)).join('')+'</details>'+
     tip('每次行动推进约两小时。22 点自动过夜。退出后可从上次行动继续。')+
     state.album.map(e=>'<div class="box"><b>'+e.title+' · '+places[e.place][0]+'</b>'+e.text+'</div>').join('')+
     '<div class="entries">'+[...state.log].reverse().map(e=>'<p><small>第 '+(e.day+1)+' 天　'+pad(e.hour)+':00</small><br>'+esc(e.text)+'</p>').join('')+'</div>')
@@ -135,8 +136,8 @@ function people(){
 }
 function explore(){
   sheet('附近街巷','<label class="field">出发人员'+sel('scout',{'':'自己去',...Object.fromEntries(state.residents.map(p=>[p.id,p.name+' · 疲劳 '+p.fatigue]))})+'</label>'+
-    tip('出发消耗 1 份饮水。深入有风险，每次最多搜查三处。')+
-    '<div class="grid">'+entries(places).map(([k,[name,a,b]])=>btn('explore:'+k,icon(a)+name+'<small>'+labels[a]+'、'+labels[b]+' · 余 '+state.places[k]+'</small>','map',!state.places[k])).join('')+'</div>')
+    tip('出发消耗 1 份饮水。每次最多搜查三处。新区域可通过地铁、拾遗、收获和街区救援发现。')+
+    '<div class="grid">'+entries(places).filter(([k])=>k in state.places).map(([k,[name,a,b]])=>btn('explore:'+k,icon(a)+name+'<small>'+labels[a]+'、'+labels[b]+' · 余 '+state.places[k]+'</small>','map',!state.places[k])).join('')+'</div>')
 }
 function build(){
   sheet('修建与升级',btn('layout','调整设施位置','wide')+tip('现有建材 '+state.stock.wood+'　·　每次施工耗时两小时')+entries(buildings).map(([k,[name,cost,effect]])=>{
@@ -163,9 +164,13 @@ function night(){
     btn('rest',icon('moon')+'结束今天','primary'))
 }
 function social(){
-  const s=state.social,p=s.project,o=s.offer
+  const s=state.social,p=s.project,o=s.offer,m=s.mission
   const kin={clue:'有寻亲线索',received:'邻店邀请亲人搬去团聚',sent:'已发出邀请',reunited:'已团聚'}
-  sheet('长明街 · 邻里', '<div class="box spread"><div><b>街角路灯 '+p.progress+'/'+p.goal+'</b>'+tip('修好后全街防护 +1')+'</div>'+btn('donate',p.done?'已点亮':'捐 1 建材','amber',p.done)+'</div>'+
+  sheet('长明街 · 邻里',
+    '<div class="box"><div class="spread"><h3>'+m.title+'</h3>'+tag('接力 '+m.step+'/3')+'</div>'+tip(m.text)+
+    m.options.map(o=>btn('mission:'+o.id,o.label+' · '+o.cost,'primary')).join('')+'</div>'+
+    '<div class="box spread"><div><b>街角路灯 '+p.progress+'/'+p.goal+'</b>'+tip('修好后全街防护 +1')+'</div>'+btn('donate',p.done?'已点亮':'捐 1 建材','amber',p.done)+'</div>'+
+    (api.standalone?tip('单机存档可独立完成接力和街灯。联机版支持互访、寻亲与交易。'):
     '<div class="box"><h3>我的交换单</h3>'+(o?'<p>出 '+labels[o.give]+'，换 '+labels[o.want]+'</p>'+btn('cancel','撤单'):
       '<div class="row">出'+sel('give',labels,'goods')+'换'+sel('want',labels,'wood')+'</div>'+btn('offer','挂单 · 一换一','primary'))+'</div>'+
     '<div class="spread"><h3>邻店 · '+s.neighbors.length+'</h3>'+btn('refresh','刷新街区','plain')+'</div>'+
@@ -177,7 +182,7 @@ function social(){
       (n.kin==='received'?btn('kin:'+n.id+':'+n.request,'同意迁出，送居民去团聚','primary'):'')+
       (['received','sent'].includes(n.kin)?btn('decline:'+n.id,'取消邀请'):'')+
       '<div class="buttons">'+btn('gift:'+n.id,'赠送')+btn('block:'+n.id,'屏蔽','plain')+btn('report:'+n.id,'举报','plain')+'</div></div>').join('')+
-    s.blocked.map(id=>btn('unblock:'+id,'取消屏蔽第 '+(id+1)+' 店')).join(''))
+    s.blocked.map(id=>btn('unblock:'+id,'取消屏蔽第 '+(id+1)+' 店')).join('')))
 }
 function visit(id){
   const n=state.social.neighbors.find(t=>t.id===id)
@@ -268,6 +273,7 @@ document.addEventListener('click',e=>{
     case 'move':return sync({type:'layout',i:+arg,j:+extra})
     case 'build':return sync({type,building:arg})
     case 'craft':return sync({type,recipe:arg})
+    case 'mission':return sync({type,step:state.social.mission.step,choice:arg},social)
     case 'offer':return sync({type,give:$('#give').value,want:$('#want').value},social)
     case 'gift':return sync({type,to:+arg,item:$('#gift').value},social)
     case 'trade':return sync({type,to:+arg,id:+extra},social)

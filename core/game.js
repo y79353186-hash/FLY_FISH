@@ -1,6 +1,7 @@
+import {milestones,progress} from './progress.js'
 import {checkBoard} from './board.js'
 import {createWorld,advance,rand,date,check} from './world.js'
-import {defaultLayout,layoutOf,choices,labels,tasks,buildings,places,capacity,recipes,brief} from './rules.js'
+import {defaultLayout,layoutOf,choices,labels,tasks,buildings,places,destinations,outposts,capacity,recipes,brief} from './rules.js'
 import {neighborhood,social,checkSocial,streetLit} from './social.js'
 import {settle,guard,talk,choose,remember} from './life.js'
 
@@ -102,6 +103,10 @@ function receive(g,s,type){
   nextVisitor(g,s)
 }
 const finds={
+  garage:['司机交接簿','停车棚里的交接记录停在九月第一天，最后一行写着“转送行动不便的乘客”。'],
+  depot:['社区印章','物资站保管的印章上还刻着街道旧名。'],
+  library:['街巷照片','一张旧城改造时归档的照片，街边便利店的招牌刚装好。'],
+  greenhouse:['春播手册','菜农送来一本旧农技手册，记着不同月份的育苗时间。'],
   market:['摊贩留下的菜谱','摊位底下有本油渍斑斑的菜谱，夹着一张早市合影。'],
   school:['借阅卡','图书室有一摞没盖归还章的借阅卡。'],
   clinic:['手写值班表','走廊尽头的值班表上，最后一班停在九月一日。'],
@@ -111,7 +116,7 @@ const finds={
 }
 function search(g,s){
   const t=s.trip
-  const [name,a,b]=places[t.place]
+  const [name,a,b]=destinations[t.place]
   ensure(s.places[t.place]>0 && t.depth<3,'这一带已搜遍，请撤回')
   const p=who(g,t.person)
   if(p && t.depth>0)ensure(p.risk+.07*p.trust>=.32 && p.fatigue<4,'同行者想先回店休整')
@@ -120,14 +125,14 @@ function search(g,s){
   const found=pick(g,[a,a,b])
   const count=1+Math.floor(3*rand(g))+(p && p.experience>=3?1:0)
   t.loot[found]=(t.loot[found]||0)+count
-  t.text=name+' · 找到'+labels[found]+'×'+count+'。'
+  t.text=name+' · '+(s.id+1)+' 区 · 找到'+labels[found]+'×'+count+'。'
   if(t.depth>1 && rand(g)<(g.weather==='大风'?.52:.26)){
     t.text+='楼道有松动的碎砖，绕路时散落了一份物资。'
     t.loot[found]--
     if(p)p.fatigue+=1
   }else if((t.depth===3 || rand(g)<.28) && !s.album.some(e=>e.place===t.place)){
     const [title,text]=finds[t.place]
-    s.album.push({title,text,place:t.place,day:g.day})
+    s.album.push({title,text,place:t.place,day:g.day,source:t.place+'-'+s.id,foundBy:p?.id??'owner-'+s.id})
     t.text+=text
     if(p){remember(g,p,'find',text);p.trust++}
   }
@@ -143,7 +148,7 @@ function returnHome(g,s){
     s.stock[k]+=fit
     t.loot[k]=fit
   }
-  const text='从'+places[t.place][0]+'带回 '+brief(t.loot)+(excess?'，仓库装不下的 '+excess+' 份留在原地。':'。')
+  const text='从'+destinations[t.place][0]+'带回 '+brief(t.loot)+(excess?'，仓库装不下的 '+excess+' 份留在原地。':'。')
   log(g,s,text)
   if(p){
     p.experience++
@@ -151,6 +156,7 @@ function returnHome(g,s){
     remember(g,p,'return',text)
   }
   s.goals.explore=true
+  progress(g,s,log)
   s.trip=null
 }
 function craft(g,s,key){
@@ -187,6 +193,7 @@ function night(g){
       log(g,store,'捡回鸡蛋，入库食物×'+eggs+'。')
     }
     settle(g,store,log)
+    progress(g,store,log)
     store.active=false
   }
   advance(g)
@@ -207,7 +214,7 @@ export function act(g,id,a){
     }
     case 'admit':case 'exchange':case 'pass':receive(g,s,a.type);break
     case 'explore':
-      ensure(known(places,a.place)&&s.places[a.place]>0,'该区域没有可搜集物资')
+      ensure(known(destinations,a.place)&&s.places[a.place]>0,'该区域没有可搜集物资')
       if(a.person!=null)ensure(p && s.residents.includes(p.id) && !p.sick && p.fatigue<4,'这位居民暂时无法出发')
       change(s,{water:1})
       s.trip={place:a.place,person:p?.id??null,depth:0,loot:{}}
@@ -247,8 +254,14 @@ export function act(g,id,a){
       break
     case 'choose':choose(g,s,a.index,log);break
     case 'rest':s.active=true;night(g);return
-    default:social(g,s,a,log);return
+    default:
+      social(g,s,a,log)
+      if(a.type==='mission'||a.type==='donate'){
+        for(const store of g.stores)if(store.profile)progress(g,store,log)
+      }
+      return
   }
+  if(!s.trip)progress(g,s,log)
   s.active=true
   g.hour+=hours
   if(g.hour>=22)night(g)
@@ -272,7 +285,7 @@ export function view(g,id){
     visitor:v && {id:v.id,age:v.age,name:v.name,job:v.job,trait:v.trait,look:v.look,need:v.need,
       pay:v.pay && v.wallet[v.pay]>=1+s.buildings.shelf?v.pay:null,amount:1+s.buildings.shelf},
     log:s.log.slice(-100),album:s.album,social:neighborhood(g,s),guard:guard(g,s),danger:s.danger,
-    lit:streetLit(g),brace:s.brace,layout:layoutOf(s),coop:!!s.coop,fed:!!s.fed
+    milestones:milestones(g,s),lit:streetLit(g),brace:s.brace,layout:layoutOf(s),coop:!!s.coop,fed:!!s.fed
   }))
 }
 export function validate(g){
@@ -286,6 +299,12 @@ export function validate(g){
     for(const k of keys(buildings))ensure([0,1,2].includes(s.buildings[k]),'设施等级错误')
     for(const k of resources)ensure(s.stock[k]>=0&&s.stock[k]<=capacity(s),'库存越界')
     for(const k of keys(places))ensure(Number.isInteger(s.places[k])&&s.places[k]>=0&&s.places[k]<=12,'探索余量错误')
+    for(const [k,n] of Object.entries(s.places))ensure(known(destinations,k)&&Number.isSafeInteger(n)&&n>=0&&n<=(known(outposts,k)?6:12),'区域记录异常')
+    ensure(new Set(s.album.map(item=>item.place)).size===s.album.length,'重复拾遗')
+    for(const item of s.album){
+      ensure(known(destinations,item.place)&&s.places[item.place]!==undefined&&item.day>=0&&item.day<=g.day,'拾遗时序或地点异常')
+      if(item.source)ensure(item.source===item.place+'-'+s.id && (item.foundBy==='owner-'+s.id || who(g,item.foundBy)),'拾遗来源异常')
+    }
     ensure(s.residents.length<=2+2*s.buildings.bed,'床位不足')
     for(const pid of [...s.residents,...(s.visitor===null?[]:[s.visitor])]){
       const p=who(g,pid)
@@ -294,7 +313,7 @@ export function validate(g){
     }
     for(const plan of [s.trip,s.story])if(plan?.person)ensure(s.residents.includes(plan.person),'参与者已离开')
     if(s.trip){
-      ensure(known(places,s.trip.place)&&[1,2,3].includes(s.trip.depth),'探索位置错误')
+      ensure(known(destinations,s.trip.place)&&[1,2,3].includes(s.trip.depth),'探索位置错误')
       for(const [k,n] of Object.entries(s.trip.loot))ensure(known(labels,k)&&Number.isSafeInteger(n)&&n>=0,'携带物资异常')
     }
   }

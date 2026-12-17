@@ -187,3 +187,72 @@ test('共用游戏规则 • 十个种子双店团聚，存取后共建增加防
     assert.equal(g.people[1].memories.filter(m => m.type === 'reunion').length, 1)
   }
 })
+
+test('街区接力 • 旧存档无损读取，三店异步探索救援，旧操作及错误路线不扣账', () => {
+  const {g,a,b,c,act,reject,view} = setup()
+  act(c, 'donate')
+  const old = structuredClone(g)
+  assert.equal(view(a).mission.step, 0)
+  assert.deepEqual(g, old)
+  reject(a, 'mission', {step:0,choice:'constructor'}, /没有/)
+  act(a, 'mission', {step:0,choice:'alley'})
+  assert.equal(a.stock.water, 9)
+  assert.deepEqual(view(b).mission.options.map(o => o.id), ['carry','clear'])
+  reject(b, 'mission', {step:0,choice:'radio'}, /进度/)
+  reject(b, 'mission', {step:1,choice:'aid'}, /路线/)
+  advance(g)
+  b.stock.water = 0
+  reject(b, 'mission', {step:1,choice:'clear'}, /不足/)
+  b.stock.water = 1
+  const wood = b.stock.wood
+  act(b, 'mission', {step:1,choice:'clear'})
+  assert.equal(b.stock.wood, wood - 1)
+  assert.equal(b.stock.water, 0)
+  const {food,goods} = c.stock
+  act(c, 'mission', {step:2,choice:'depot'})
+  assert.equal(c.stock.food, food - 2)
+  assert.equal(c.stock.goods, goods - 1)
+  assert.deepEqual([a,b,c].map(t => view(t).mission.mine), [1,1,1])
+  assert.ok(view(b).mission.done)
+  assert.deepEqual(view(c).mission.options, [])
+  reject(c, 'mission', {step:2,choice:'watch'}, /进度/)
+  for (let i=0; i<socialRules.dailyGifts+2; i++) act(a,'gift',{to:c.id,item:'water'})
+  reject(a,'gift',{to:c.id,item:'water'}, /次数/)
+  advance(g)
+  assert.equal(view(a).giftsLeft, socialRules.dailyGifts + 2)
+  for (const corrupt of [
+    rows => { rows[0].choice = 'radio'; rows[0].cost = {power:1} },
+    rows => { rows[1].cost.wood = 0 },
+    rows => { rows[1].store = 3 },
+    rows => { rows[2].day = 0 }
+  ]) {
+    const bad = structuredClone(g)
+    corrupt(bad.street.mission)
+    assert.throws(() => checkSocial(bad), /接力/)
+  }
+})
+
+test('街区接力 • 一店可独立完成全部八种路线，恢复后值守岗或补给站持续生效', async () => {
+  const game = await import('../core/game.js')
+  for (const first of ['radio','alley']) {
+    for (const rescue of first === 'radio' ? ['aid','cloth'] : ['carry','clear']) {
+      for (const build of ['watch','depot']) {
+        let g = game.newGame(18)
+        game.join(g)
+        for (const choice of [first,rescue,build]) {
+          const m = game.view(g,0).social.mission
+          assert.ok(m.options.some(o => o.id === choice))
+          game.act(g,0,{type:'mission',step:m.step,choice})
+          g = JSON.parse(JSON.stringify(g))
+          game.validate(g)
+        }
+        game.act(g,0,{type:'rest'})
+        const now = game.view(g,0)
+        assert.equal(now.social.mission.mine, 3)
+        assert.equal(now.guard, build === 'watch' ? 1 : 0)
+        assert.equal(now.social.giftsLeft, socialRules.dailyGifts + (build === 'depot' ? 2 : 0))
+        assert.deepEqual(game.view(g,game.join(g)).social.mission, {...now.social.mission,mine:0})
+      }
+    }
+  }
+})

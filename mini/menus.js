@@ -1,4 +1,4 @@
-import { choices, labels, tasks, buildings, places, recipes, brief, capacity, recipeResult } from '../core/rules.js'
+import { choices, labels, tasks, buildings, destinations as places, recipes, brief, capacity, recipeResult } from '../core/rules.js'
 
 const keys = Object.keys(labels)
 const positions = ['店内中央','后墙','门外右侧']
@@ -102,7 +102,7 @@ export function menu(s, screen, draft, options, ui) {
       break
     case '探索':
       note('出发带 1 份饮水，深入后记得撤回物资。')
-      for (const [place, [name, a, b]] of Object.entries(places))
+      for (const [place, [name, a, b]] of Object.entries(places).filter(([key])=>key in s.places))
         button(name + '   /   余量 ' + s.places[place], () => open('出发', place), labels[a] + '、' + labels[b])
       break
     case '出发':
@@ -147,6 +147,7 @@ export function menu(s, screen, draft, options, ui) {
     case '店志':
       note(Object.entries(goals).map(([k,v]) => (s.goals[k] ? '✓' : '○') + v).join('  '))
       button('按日回看', () => open('按日回看'), '最近 ' + s.log.length + ' 条手记 · 22 时自动过夜')
+      if (s.milestones) button('成长足迹',()=>open('成长足迹'))
       if (s.album.length) button('街区拾遗   /   ' + s.album.length + ' 件', () => open('街区拾遗'))
       for (const entry of [...s.log].reverse()) note(formatEntry(entry))
       break
@@ -163,6 +164,9 @@ export function menu(s, screen, draft, options, ui) {
     case '当日记录':
       title = '第 ' + (arg[0].day+1) + ' 天'
       for (const entry of arg) note(formatEntry(entry))
+      break
+    case '成长足迹':
+      for(const mark of s.milestones) note((mark.done?'✓ ':'○ ')+mark.title+'　'+mark.goal)
       break
     case '街区拾遗':
       for (const a of s.album) note('第 ' + (a.day+1) + ' 天 · ' + places[a.place][0] + ' · ' + a.title + '。' + a.text)

@@ -38,7 +38,10 @@ async function boot(platform, code, storage) {
     onKeyboardConfirm: fn => { keyboard=fn }, showKeyboard: () => keyboard({ value:'安然' }),
     [platform==='wx'?'getWindowInfo':'getSystemInfoSync']: () => info
   }
-  runInNewContext(code, { [platform]: host, requestAnimationFrame: fn => { draw=fn } })
+  const math = Object.create(Math)
+  const seed = platform==='wx' ? 20301201 : 20301202
+  math.random = () => (seed-1) / 0x7ffffffe
+  runInNewContext(code, { Math:math, [platform]: host, requestAnimationFrame: fn => { draw=fn } })
   async function frame() {
     await setImmediate()
     calls.length = 0
@@ -91,7 +94,7 @@ for (const platform of ['wx','tt']) {
     assert.ok(app.labels().includes('店志'))
     rules.validate(game)
   })
-  test(platform + ' 可调整布局、查看居民档案与旧记录、建鸡舍喂鸡', async () => {
+  test(platform + ' 可调布局、查档案与旧记录、喂鸡收蛋、建补给站', async () => {
     const disk = memory()
     const files = await compileMini(platform)
     const app = await boot(platform,Buffer.from(files['game.js']).toString(),disk)
@@ -110,6 +113,14 @@ for (const platform of ['wx','tt']) {
     assert.ok(read().stores[0].fed)
     await app.click('查看店志','按日回看','第 1 天')
     assert.ok(app.labels().join('').includes('便利店重新开门'))
+    await app.click('返回','返回','返回','过夜','结束今天')
+    assert.ok(read().stores[0].log.some(e=>e.text.includes('捡回鸡蛋')))
+    await app.click('返回')
+    for (const button of ['沿巷子探路','绕路送水','设补给站'])
+      await app.click('邻里','街区任务',button)
+    const view = rules.view(read(),0)
+    assert.equal(view.social.mission.done,true)
+    assert.equal(view.social.giftsLeft,5)
   })
   test(platform + ' 联机包不含单机世界或 HTTP 地址', async () => {
     await assert.rejects(compileMini(platform,'http://example.org'))
@@ -180,7 +191,7 @@ test('大档单片不超过 1 MB，分片中断不覆盖上次进度，损坏可
   assert.throws(()=>save.read(), /校验/)
 })
 
-test('两份联机包共享 SQLite 街区，原生触控刷新、赠送和跨店寻亲', async t => {
+test('两份联机包共享 SQLite 街区，触控参观、赠送、跨店寻亲与联建值守岗', async t => {
   const origin = 'https://example.org'
   const game = openGame(rules,{file:':memory:'})
   t.after(() => game.close())
@@ -212,6 +223,12 @@ test('两份联机包共享 SQLite 街区，原生触控刷新、赠送和跨店
   await tt.click('邻里','刷新街区','邻里','第 1 店','同意居民迁往')
   assert.equal(wx.read().residents.length,2)
   assert.equal(tt.read().residents.length,0)
+  await tt.click('邻里','街区任务','用对讲机寻路')
+  await wx.click('邻里','刷新街区','邻里','街区任务','送应急药箱')
+  await tt.click('邻里','刷新街区','邻里','街区任务','设值守岗')
+  assert.equal(tt.read().social.mission.done,true)
+  assert.equal(tt.read().social.mission.mine,2)
+  assert.equal(wx.read().social.mission.mine,1)
 })
 
 test('分享默认关闭，审批与二次主动点击前零调用，仅传静态素材', () => {
